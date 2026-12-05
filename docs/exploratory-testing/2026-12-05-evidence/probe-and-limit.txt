@@ -1,0 +1,28 @@
+Progress callback probe against a slow local server.
+Host port 53083. File size 180000. SO_RCVBUF set to 4096 on the listener.
+The probe called PostMultipartWithProgress and printed each callback.
+
+callback n=1 t=2ms bytes=32768
+callback n=2 t=2ms bytes=65536
+callback n=3 t=2ms bytes=98304
+callback n=4 t=2ms bytes=131072
+callback n=5 t=2ms bytes=163840
+callback n=6 t=2ms bytes=180000
+done callbacks=6 err=<nil> elapsed=19.21s
+
+logs --limit 0, two fresh configs, fixture returns two events when per_page is absent.
+
+QUERY /api/v1/logs?page=1
+REPLAY 1 exit=0
+TIME                   TYPE       READER          BOOK   FILE
+2026-12-01T10:00:00Z   signup     a@example.com   Book   
+2026-12-02T10:00:00Z   download   b@example.com   Book   f.epub
+
+QUERY /api/v1/logs?page=1
+REPLAY 2 exit=0
+TIME                   TYPE       READER          BOOK   FILE
+2026-12-01T10:00:00Z   signup     a@example.com   Book   
+2026-12-02T10:00:00Z   download   b@example.com   Book   f.epub
+
+bookbeam logs --help describes --limit as:
+  -n, --limit int      Maximum number of log events to show (capped at 100) (default 50)

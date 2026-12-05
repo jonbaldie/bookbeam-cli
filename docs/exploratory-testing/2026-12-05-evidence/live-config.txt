@@ -1,0 +1,5 @@
+path=/Users/jonathanbaldie/.config/bookbeam/config.json
+before=a488da2b03fe0582c61df018ca8e2e5d8bbb0729becf16ec812a02fc9428bac1
+after=a488da2b03fe0582c61df018ca8e2e5d8bbb0729becf16ec812a02fc9428bac1
+after_recorded=2026-12-05T03:21:40Z
+The before value is the hash recorded in setup.log before the journeys. The after value is a sha256 of the same file recorded after the journeys and the report draft. The file was not opened for editing. This does not by itself prove every intermediate call left it untouched; the driver checked the hash around its own calls, and that check output was not retained.

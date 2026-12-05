@@ -1,0 +1,5 @@
+recorded=2026-12-05T03:23:32Z
+GOMODCACHE_env=<unset>
+GOMODCACHE=/Users/jonathanbaldie/go/pkg/mod
+GOPATH=/Users/jonathanbaldie/go
+GOCACHE=/Users/jonathanbaldie/.fleet/caches/go-build

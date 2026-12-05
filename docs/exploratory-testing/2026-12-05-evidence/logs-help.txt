@@ -1,0 +1,16 @@
+View chronological telemetry activity logs
+
+Usage:
+  bookbeam logs [flags]
+
+Flags:
+      --event string   Filter table rows by event type (e.g. signup, download); --json stays unfiltered
+  -h, --help           help for logs
+  -n, --limit int      Maximum number of log events to show (capped at 100) (default 50)
+      --page int       Page number (default 1)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token

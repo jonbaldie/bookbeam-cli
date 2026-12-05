@@ -1,0 +1,21 @@
+date=2026-12-05T02:51:54Z
+pwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/bookbeam-cli
+head=d065c34163dd58a281b8da7bfad15af7c45d6144
+go=go version go1.26.3 darwin/arm64
+python=Python 3.14.10
+uname=Darwin arm64
+umask=0022
+live_config_sha256=a488da2b03fe0582c61df018ca8e2e5d8bbb0729becf16ec812a02fc9428bac1
+gomod_sha256=43a534ff350e915b0c7c37ad171c4157a73e65146e11b6794d719438cfc809be
+gosum_sha256=8443a862d2e8b05ac34298d963911aa22b0e54978185655078ae2e83346cfa51
+GOCACHE=/Users/jonathanbaldie/.fleet/caches/go-build
+GOMODCACHE=
+--- go mod download ---
+download_exit=0
+all modules verified
+verify_exit=0
+gomod_sha256_after=43a534ff350e915b0c7c37ad171c4157a73e65146e11b6794d719438cfc809be
+gosum_sha256_after=8443a862d2e8b05ac34298d963911aa22b0e54978185655078ae2e83346cfa51
+build_exit=0
+bookbeam version dev
+binary_sha256=bb1ca1ee600af1259a2fb1ac782ebf468587fd8da6d4930a18762e2d336385be
