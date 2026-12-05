@@ -1,0 +1,587 @@
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52099)
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 54] Connection reset by peer
+----------------------------------------
+api=http://127.0.0.1:52007 storage=http://127.0.0.1:52008
+CHECK PASS j1 unauthenticated whoami exits 1: Error: Not authenticated. Run 'bookbeam auth login' to authenticate.
+CHECK PASS j1 unauthenticated makes no request: []
+CHECK PASS j1 unauthenticated names auth login: Error: Not authenticated. Run 'bookbeam auth login' to authenticate.
+CHECK PASS j1 login json exit 0: {
+  "host": "http://127.0.0.1:52007",
+  "logged_in": true
+}
+CHECK PASS j1 login saved token: {
+  "host": "https://bookbeam.app",
+  "token": "bb_pat_explore_fixture"
+}
+CHECK PASS j1 login config mode 0600: 0o600
+CHECK PASS j1 login did not persist override host: {
+  "host": "https://bookbeam.app",
+  "token": "bb_pat_explore_fixture"
+}
+CHECK PASS j1 login json logged_in: {
+  "host": "http://127.0.0.1:52007",
+  "logged_in": true
+}
+
+CHECK PASS j1 whoami exit 0: 
+CHECK PASS j1 whoami sent fixture bearer: [{'time': '2026-12-05T02:58:10Z', 'method': 'GET', 'path': '/api/v1/user', 'query': {}, 'host': '127.0.0.1:52007', 'authorization': 'Bearer bb_pat_explore_fixture', 'content_type': None, 'body_len': 0, 'body_sha256': '', 'server': 'api', 'status': 200, 'elapsed_s': 0.0}]
+CHECK PASS j1 trailing slash host not in request path: [{'time': '2026-12-05T02:58:10Z', 'method': 'GET', 'path': '/api/v1/user', 'query': {}, 'host': '127.0.0.1:52007', 'authorization': 'Bearer bb_pat_explore_fixture', 'content_type': None, 'body_len': 0, 'body_sha256': '', 'server': 'api', 'status': 200, 'elapsed_s': 0.0}]
+CHECK PASS j1 whoami json hides token sentinel: {
+  "api_host": "http://127.0.0.1:52007",
+  "current_team": {
+    "id": 3,
+    "name": "Subject Zero",
+    "newsletter_provider_config": {
+      "api_key": "********",
+      "api_token": "********"
+    }
+  },
+  "email": "ada@example.com",
+  "id": 7,
+  "name": "Ada Author"
+}
+
+CHECK PASS j1 whoami json masks credentials: {
+  "api_host": "http://127.0.0.1:52007",
+  "current_team": {
+    "id": 3,
+    "name": "Subject Zero",
+    "newsletter_provider_config": {
+      "api_key": "********",
+      "api_token": "********"
+    }
+  },
+  "email": "ada@example.com",
+  "id": 7,
+  "name": "Ada Author"
+}
+
+CHECK PASS j1 whoami json adds api_host: {
+  "api_host": "http://127.0.0.1:52007",
+  "current_team": {
+    "id": 3,
+    "name": "Subject Zero",
+    "newsletter_provider_config": {
+      "api_key": "********",
+      "api_token": "********"
+    }
+  },
+  "email": "ada@example.com",
+  "id": 7,
+  "name": "Ada Author"
+}
+
+CHECK PASS j1 token override not persisted: {
+  "host": "https://bookbeam.app",
+  "token": "bb_pat_explore_fixture"
+}
+CHECK PASS j1 token override was sent: [{'time': '2026-12-05T02:58:10Z', 'method': 'GET', 'path': '/api/v1/user', 'query': {}, 'host': '127.0.0.1:52007', 'authorization': 'Bearer bb_pat_explore_other', 'content_type': None, 'body_len': 0, 'body_sha256': '', 'server': 'api', 'status': 401, 'elapsed_s': 0.0}]
+CHECK PASS j1 rejected override says login: Error: Not authenticated. Run 'bookbeam auth login' to authenticate.
+CHECK PASS j1 bad host rejected before request: Usage:
+  bookbeam whoami [flags]
+
+Flags:
+  -h, --help   help for whoami
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: failed to load configuration: invalid --host "ftp://example.com": must start with http:// or https://
+CHECK PASS j1 create without title makes no request: Usage:
+  bookbeam projects create [flags]
+
+Flags:
+      --cover string         Path to cover image file
+      --description string   Book project description
+  -h, --help                 help for create
+      --title string         Book project title (required)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: --title is required
+CHECK PASS j1 create project: {
+  "data": {
+    "cover_image_url": "",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "Sci-fi novel",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "",
+    "newsletter_tags": [],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox"
+  }
+}
+
+CHECK PASS j1 padded id rejected: Usage:
+  bookbeam projects get <project-id> [flags]
+
+Flags:
+  -h, --help   help for get
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: invalid project id "01"
+CHECK PASS j1 path id rejected: Usage:
+  bookbeam projects get <project-id> [flags]
+
+Flags:
+  -h, --help   help for get
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: invalid project id "../secret"
+CHECK PASS j1 clear description sends null: {"description": null, "title": "The Quantum Paradox Revised"}
+CHECK PASS j1 description actually cleared: {
+  "data": {
+    "cover_image_url": "",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "",
+    "newsletter_tags": [],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox Revised"
+  }
+}
+
+CHECK PASS j1 empty update does not wipe title: {}
+CHECK PASS j1 title remains after empty update: Field         Value
+ID            1
+Title         The Quantum Paradox Revised
+Description   
+Cover URL     
+Files Count   0
+Links Count   0
+Created At    2026-12-05T02:00:00Z
+
+CHECK PASS j1 cover and remove rejected: Usage:
+  bookbeam projects update <project-id> [flags]
+
+Flags:
+      --clear-description    Clear the book project description
+      --cover string         Path to new cover image file
+      --description string   Updated book project description
+  -h, --help                 help for update
+      --remove-cover         Remove current cover image
+      --title string         Updated book project title
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: cannot specify both --cover and --remove-cover
+CHECK PASS j1 cover upload exit 0: {
+  "data": {
+    "cover_image_url": "http://127.0.0.1:52007/covers/1.jpg",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "",
+    "newsletter_tags": [],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox Revised"
+  }
+}
+
+CHECK PASS j1 cover field name: {"cover_image": {"filename": "cover.jpg", "len": 15, "sha256": "3f1e82b855bc66cf764af13f538f53ecf1f52c27c7f4dd715cc7bccb65cfcd52", "text": null}, "_method": {"filename": null, "len": 3, "sha256": "907bf9a40f9ce9967d9811779df472faa3c5418d189735e007761e04447e5e19", "text": "PUT"}}
+CHECK PASS j1 cover url saved: {
+  "data": {
+    "cover_image_url": "http://127.0.0.1:52007/covers/1.jpg",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "",
+    "newsletter_tags": [],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox Revised"
+  }
+}
+
+CHECK PASS j1 remove cover field: {"remove_cover_image": true}
+CHECK PASS j1 cover actually removed: {
+  "data": {
+    "cover_image_url": "",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "",
+    "newsletter_tags": [],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox Revised"
+  }
+}
+
+CHECK PASS j1 newsletter set: {"newsletter_list_id": "lst_123", "newsletter_tags": "sci-fi,readers"}
+CHECK FAIL j1 tags-only keeps list id: null
+CHECK PASS j1 newsletter persisted in get json: {
+  "data": {
+    "cover_image_url": "",
+    "created_at": "2026-12-05T02:00:00Z",
+    "description": "",
+    "files_count": 0,
+    "id": 1,
+    "newsletter_list_id": "lst_123",
+    "newsletter_tags": [
+      "only-tags"
+    ],
+    "signup_links_count": 0,
+    "title": "The Quantum Paradox Revised"
+  }
+}
+
+CHECK PASS j1 link without title is 422: Error: API error (422): The title field is required. (and 1 more error)
+NOTE j1 422 field errors: stderr=Error: API error (422): The title field is required. (and 1 more error) field_detail_missing=True
+CHECK PASS j1 link created: {
+  "data": {
+    "book_project_id": 1,
+    "created_at": "2026-12-05T02:20:00Z",
+    "id": 1,
+    "opt_in_text": "Join my newsletter",
+    "public_url": "http://127.0.0.1:52007/download/slug1",
+    "signups_count": 0,
+    "slug": "slug1",
+    "title": "Sample Chapter"
+  }
+}
+
+CHECK PASS j1 link table has public url: ID   TITLE            SLUG    PUBLIC URL                              CREATED
+1    Sample Chapter   slug1   http://127.0.0.1:52007/download/slug1   2026-12-05T02:20:00Z
+
+CHECK PASS j1 link json has public url and slug: {
+  "data": [
+    {
+      "book_project_id": 1,
+      "created_at": "2026-12-05T02:20:00Z",
+      "id": 1,
+      "opt_in_text": "Join my newsletter",
+      "public_url": "http://127.0.0.1:52007/download/slug1",
+      "signups_count": 0,
+      "slug": "slug1",
+      "title": "Sample Chapter"
+    }
+  ]
+}
+
+CHECK PASS j1 title-only update keeps consent: {"opt_in_text": "Join my newsletter", "title": "Updated Chapter"}
+CHECK PASS j1 updated title visible: {
+  "data": [
+    {
+      "book_project_id": 1,
+      "created_at": "2026-12-05T02:20:00Z",
+      "id": 1,
+      "opt_in_text": "Join my newsletter",
+      "public_url": "http://127.0.0.1:52007/download/slug1",
+      "signups_count": 0,
+      "slug": "slug1",
+      "title": "Updated Chapter"
+    }
+  ]
+}
+
+CHECK PASS j1 clear consent sends null: {"opt_in_text": null, "title": "Updated Chapter"}
+CHECK PASS j1 delete link cancel makes no delete: Are you sure you want to delete link #1? (y/N): Cancelled.
+
+CHECK PASS j1 cancelled link still listed: {
+  "data": [
+    {
+      "book_project_id": 1,
+      "created_at": "2026-12-05T02:20:00Z",
+      "id": 1,
+      "opt_in_text": "",
+      "public_url": "http://127.0.0.1:52007/download/slug1",
+      "signups_count": 0,
+      "slug": "slug1",
+      "title": "Updated Chapter"
+    }
+  ]
+}
+
+NOTE j1 json delete without force: exit=0 deleted=True stdout={
+  "deleted": true
+}
+
+CHECK PASS j1 project gone after json delete: {
+  "current_page": 1,
+  "data": [],
+  "last_page": 1,
+  "total": 0
+}
+
+CHECK PASS j1 empty answer cancels delete: Are you sure you want to delete project #2? (y/N): Cancelled.
+
+CHECK PASS j1 force delete: ✓ Deleted book project #2
+
+CHECK PASS j1 logout json: {
+  "host": "http://127.0.0.1:52007",
+  "logged_in": false
+}
+
+CHECK PASS j1 logout removes token: {
+  "host": "https://bookbeam.app"
+}
+CHECK PASS j1 whoami after logout makes no request: Error: Not authenticated. Run 'bookbeam auth login' to authenticate.
+CHECK PASS j1 loose config tightened: mode=0o600 text={
+  "host": "http://127.0.0.1:52007",
+  "token": "bb_pat_explore_fixture"
+}
+CHECK PASS j1 denied device login fails: Usage:
+  bookbeam auth login [flags]
+
+Flags:
+  -h, --help           help for login
+      --token string   Authenticate directly with an API personal access token
+
+Global Flags:
+      --host string   BookBeam API host (default https://bookbeam.app)
+      --json          Output results as JSON
+  -q, --quiet         Suppress informational messages
+
+Error: authorization failed: The user denied the request
+CHECK PASS j1 denied device login saves nothing: 
+CHECK PASS j1 device login asked to open verification page: open='http://127.0.0.1:52007/device?user_code=WDJB-MJHT\n' stdout=Initiating device login with http://127.0.0.1:52007...
+
+! Your one-time verification code is: WDJB-MJHT
+- Open verification page: http://127.0.0.1:52007/device?user_code=WDJB-MJHT
+
+Waiting for authorization in browser...
+
+CHECK PASS j1 device login saves token: exit=0 stdout={
+  "host": "http://127.0.0.1:52007",
+  "logged_in": true
+}
+ stderr= config={
+  "host": "https://bookbeam.app",
+  "token": "bb_pat_explore_fixture"
+}
+NOTE j1 device browser: system open was replaced by a PATH shim; fixture approved the code on the second poll
+CHECK PASS j2 bad extension rejected before request: Usage:
+  bookbeam files upload <project-id> <file-path> [flags]
+
+Flags:
+  -h, --help   help for upload
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access token
+
+Error: unsupported file extension '.txt'; allowed extensions are .epub, .mobi, .pdf
+CHECK PASS j2 slow upload exit 0: 
+CHECK FAIL j2 slow upload shows progress before success: Uploading novel.epub (200000 bytes) to project #1...
+✓ Uploaded file #1 (novel.epub) successfully.
+
+CHECK PASS j2 uploaded bytes stored: 200000
+NOTE j2 progress lines: 
+CHECK PASS j2 quiet upload suppresses progress: stdout='' stderr=''
+CHECK PASS j2 json upload has no progress text: {
+  "data": {
+    "book_project_id": 1,
+    "created_at": "2026-12-05T02:10:00Z",
+    "downloads_count": 0,
+    "file_size": 200000,
+    "file_type": "epub",
+    "filename": "novel.epub",
+    "id": 3
+  }
+}
+
+CHECK PASS j2 empty upload: {
+  "data": {
+    "book_project_id": 1,
+    "created_at": "2026-12-05T02:10:00Z",
+    "downloads_count": 0,
+    "file_size": 0,
+    "file_type": "epub",
+    "filename": "empty.epub",
+    "id": 4
+  }
+}
+
+CHECK PASS j2 list shows uploads: ID   FILENAME     FORMAT   SIZE (BYTES)   DOWNLOADS   CREATED
+1    novel.epub   EPUB     200000         0           2026-12-05T02:10:00Z
+2    novel.epub   EPUB     200000         0           2026-12-05T02:10:00Z
+3    novel.epub   EPUB     200000         0           2026-12-05T02:10:00Z
+4    empty.epub   EPUB     0              0           2026-12-05T02:10:00Z
+
+CHECK PASS j2 same-origin download exit: {
+  "bytes_written": 200000,
+  "file_id": 1,
+  "path": "novel.epub",
+  "project_id": 1
+}
+
+CHECK PASS j2 same-origin keeps authorization: [{"time": "2026-12-05T02:58:31Z", "method": "GET", "path": "/api/v1/projects/1/files/1/download", "query": {}, "host": "127.0.0.1:52007", "authorization": "Bearer bb_pat_explore_fixture", "content_type": null, "body_len": 0, "body_sha256": "", "server": "api", "status": 302, "elapsed_s": 0.0, "authorization_present": true, "authorization_is_fixture": true, "authorization_value": "Bearer bb_pat_explore_fixture"}, {"time": "2026-12-05T02:58:31Z", "method": "GET", "path": "/api/v1/projects/1/files/1/body", "query": {}, "host": "127.0.0.1:52007", "authorization": "Bearer bb_pat_explore_fixture", "content_type": null, "body_len": 0, "body_sha256": "", "server": "api", "status": 200, "elapsed_s": 0.0, "authorization_present": true, "authorization_is_fixture": true, "authorization_value": "Bearer
+CHECK PASS j2 same-origin bytes: len=200000
+CHECK PASS j2 cross-port download exit 0: {
+  "bytes_written": 200000,
+  "file_id": 1,
+  "path": "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j2/downloaded.epub",
+  "project_id": 1
+}
+
+CHECK PASS j2 storage received no authorization: [{"time": "2026-12-05T02:58:31Z", "method": "GET", "path": "/objects/1", "query": {"X-Amz-Signature": ["signed-object"], "filename": ["novel.epub"]}, "host": "127.0.0.1:52008", "authorization": null, "server": "storage", "status": 200}]
+CHECK PASS j2 storage kept signature: [{"time": "2026-12-05T02:58:31Z", "method": "GET", "path": "/objects/1", "query": {"X-Amz-Signature": ["signed-object"], "filename": ["novel.epub"]}, "host": "127.0.0.1:52008", "authorization": null, "server": "storage", "status": 200}]
+CHECK PASS j2 explicit output bytes: len=200000
+CHECK PASS j2 disposition traversal not used for explicit output: False
+NOTE j2 outside traversal: exists=False
+CHECK PASS j2 traversal filename sanitized: exit=0 files=[PosixPath('/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j2-trav/traversal-sample.epub')] stdout=Downloading file to traversal-sample.epub...
+✓ Download complete (200000 bytes written to traversal-sample.epub).
+
+NOTE j2 filename star: exit=0 stdout={
+  "bytes_written": 200000,
+  "file_id": 1,
+  "path": "my book.epub",
+  "project_id": 1
+}
+ files=[PosixPath('/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j2-star/my book.epub')]
+CHECK PASS j2 short body fails: Usage:
+  bookbeam files download <project-id> <file-id> [flags]
+
+Flags:
+  -h, --help            help for download
+  -o, --output string   Destination file path
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access 
+CHECK PASS j2 short body preserves destination: previous complete book
+CHECK PASS j2 short body leaves no temp: []
+CHECK PASS j2 short body replay preserves: previous complete book
+CHECK PASS j2 interrupt fails: exit=1 stderr=Usage:
+  bookbeam files download <project-id> <file-id> [flags]
+
+Flags:
+  -h, --help            help for download
+  -o, --output string   Destination file path
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, -
+CHECK PASS j2 interrupt preserves destination: previous complete book
+CHECK PASS j2 interrupt leaves no temp: []
+CHECK PASS j2 redirect loop fails and preserves: Usage:
+  bookbeam files download <project-id> <file-id> [flags]
+
+Flags:
+  -h, --help            help for download
+  -o, --output string   Destination file path
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API personal access 
+NOTE j2 symlink dest: exit=0 link_is_symlink=False target=b'library original' link_bytes=b'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+CHECK PASS j2 cancel file delete: Are you sure you want to delete file #1 from project #1? (y/N): Cancelled.
+
+CHECK PASS j2 force file delete: {
+  "deleted": true
+}
+
+CHECK FAIL j2 deleted file absent: {
+  "data": [
+    {
+      "book_project_id": 1,
+      "created_at": "2026-12-05T02:10:00Z",
+      "downloads_count": 0,
+      "file_size": 200000,
+      "file_type": "epub",
+      "filename": "novel.epub",
+      "id": 2
+    },
+    {
+      "book_project_id": 1,
+      "created_at": "2026-12-05T02:10:00Z",
+      "downloads_count": 0,
+      "file_size": 200000,
+      "file_type": "epub",
+      "filename": "novel.epub",
+      "id": 3
+    },
+    {
+      "book_project_id": 1,
+      "created_at": "2026-
+CHECK PASS j3 saved host is used: {
+  "api_host": "http://127.0.0.1:52007",
+  "current_team": {
+    "id": 3,
+    "name": "Subject Zero",
+    "newsletter_provider_config": {
+      "api_key": "********",
+      "api_token": "********"
+    }
+  },
+  "email": "ada@example.com",
+  "id": 7,
+  "name": "Ada Author"
+}
+
+CHECK FAIL j3 list downloaders: 
+CHECK FAIL j3 past-the-end page: 
+CHECK FAIL j3 past-the-end still shows footer: 
+CHECK FAIL j3 export exit 0: Error: API error (500): invalid literal for int() with base 10: 'export-downloaders'
+
+fixture stopped
+Traceback (most recent call last):
+  File "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/drive.py", line 1389, in <module>
+    main()
+    ~~~~^^
+  File "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/drive.py", line 828, in main
+    journey_subscribers(host)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/drive.py", line 1182, in journey_subscribers
+    check("j3 export bytes match", dest.read_bytes() == CSV, f"got={dest.read_bytes()!r}")
+                                   ~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 777, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j3/subscribers.csv'

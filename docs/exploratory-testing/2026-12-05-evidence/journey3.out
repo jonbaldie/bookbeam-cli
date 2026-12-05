@@ -1,0 +1,167 @@
+api=http://127.0.0.1:53965
+CHECK PASS j3 saved host is used: {
+  "api_host": "http://127.0.0.1:53965",
+  "current_team": {
+    "id": 3,
+    "name": "Subject Zero",
+    "newsletter_provider_config": {
+      "api_key": "********",
+      "api_token": "********"
+    }
+  },
+  "email": "ada@example.com",
+  "id": 7,
+  "name": "Ada Author"
+}
+
+CHECK PASS j3 list downloaders: EMAIL                SIGNUP LINK      SIGNUP DATE
+reader@example.com   Sample Chapter   2026-12-01T10:00:00Z
+second@example.com   Sample Chapter   2026-12-02T11:00:00Z
+
+Page 1 of 1 (Total: 2)
+
+CHECK PASS j3 past-the-end page: Page 9 is past the last page.
+
+Page 9 of 1 (Total: 2)
+
+CHECK PASS j3 past-the-end still shows footer: Page 9 is past the last page.
+
+Page 9 of 1 (Total: 2)
+
+CHECK PASS j3 export exit 0: {
+  "bytes_written": 195,
+  "path": "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j3/subscribers.csv",
+  "project_id": 7
+}
+
+CHECK PASS j3 export bytes match: got=b'email,signup_link,signed_up_at\nreader@example.com,Sample Chapter,2026-12-01T10:00:00Z\nsecond@example.com,Sample Chapter,2026-12-02T11:00:00Z\ncomma@example.com,"Chapter, Two",2026-12-03T12:00:00Z\n'
+CHECK PASS j3 export json count: {
+  "bytes_written": 195,
+  "path": "/Users/jonathanbaldie/.fleet/events/scratch/427c6cf5ef746988246b569039b20f347c652d862a6a47ef4d2f11cabadb00c0/et.r2cjS8/work/j3/subscribers.csv",
+  "project_id": 7
+}
+
+CHECK PASS j3 stdout export: stderr=✓ Exported 195 bytes to stdout
+ stdout_len=195
+CHECK PASS j3 symlink export rejected: Usage:
+  bookbeam downloaders export <project-id> [flags]
+
+Flags:
+  -h, --help            help for export
+  -o, --output string   Destination CSV file path (use - for stdout)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results 
+CHECK PASS j3 directory export rejected: Usage:
+  bookbeam downloaders export <project-id> [flags]
+
+Flags:
+  -h, --help            help for export
+  -o, --output string   Destination CSV file path (use - for stdout)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results 
+CHECK PASS j3 fifo export rejected: exit=1 stderr=Usage:
+  bookbeam downloaders export <project-id> [flags]
+
+Flags:
+  -h, --help            help for export
+  -o, --output string   Destination CSV file path (use - for stdout)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results 
+CHECK PASS j3 limited export fails: Usage:
+  bookbeam downloaders export <project-id> [flags]
+
+Flags:
+  -h, --help            help for export
+  -o, --output string   Destination CSV file path (use - for stdout)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API p
+CHECK PASS j3 limited export preserves previous: b'previous complete export\n'
+CHECK PASS j3 limited export leaves no temp: []
+CHECK PASS j3 limited export replay preserves: b'previous complete export\n'
+CHECK PASS j3 retry export replaces after success: b'email,signup_link,signed_up_at\nreader@example.com,Sample Chapter,2026-12-01T10:0'
+NOTE j3 stdout truncate: exit=1 stdout_len=20 stderr=Usage:
+  bookbeam downloaders export <project-id> [flags]
+
+Flags:
+  -h, --help            help for export
+  -o, --output string   Destination CSV file path (use - for stdout)
+
+Global Flags:
+      --host string    BookBeam API host (default https://bookbeam.app)
+      --json           Output results as JSON
+  -q, --quiet          Suppress informational messages
+      --token string   BookBeam API p
+CHECK PASS j3 stdout truncate is non-zero: 1
+CHECK PASS j3 logs limit request: [{"time": "2026-12-05T03:07:09Z", "method": "GET", "path": "/api/v1/logs", "query": {"page": ["1"], "per_page": ["1"]}, "host": "127.0.0.1:53965", "authorization": "Bearer bb_pat_explore_fixture", "content_type": null, "body_len": 0, "body_sha256": "", "server": "api", "status": 200, "elapsed_s": 0.0}]
+CHECK FAIL j3 logs limit shows one row: TIME                   TYPE     READER               BOOK                  FILE
+2026-12-01T10:00:00Z   signup   reader@example.com   The Quantum Paradox   
+
+Page 1 of 2 (total: 5)
+
+CHECK PASS j3 logs limit capped at 100: [{"time": "2026-12-05T03:07:09Z", "method": "GET", "path": "/api/v1/logs", "query": {"page": ["1"], "per_page": ["100"]}, "host": "127.0.0.1:53965", "authorization": "Bearer bb_pat_explore_fixture", "content_type": null, "body_len": 0, "body_sha256": "", "server": "api", "status": 200, "elapsed_s": 0.0}]
+CHECK PASS j3 event filter local: TIME                   TYPE     READER               BOOK                  FILE
+2026-12-01T10:00:00Z   signup   reader@example.com   The Quantum Paradox   
+
+Page 1 of 2 (total: 5)
+
+CHECK PASS j3 event json unfiltered: {
+  "current_page": 1,
+  "data": [
+    {
+      "book_title": "The Quantum Paradox",
+      "filename": "",
+      "id": 1,
+      "occurred_at": "2026-12-01T10:00:00Z",
+      "reader_email": "reader@example.com",
+      "signup_link_slug": "slug1",
+      "type": "signup"
+    },
+    {
+      "book_title": "The Quantum Paradox",
+      "filename": "novel.epub",
+      "id": 2,
+      "occurred_at": "2026-12-02T11:00:00Z",
+      "reader_email": "second@example.com",
+      "signup_link_slug": "slug1",
+     
+NOTE j3 limit not sliced locally: rows=3 stdout=TIME                   TYPE       READER               BOOK                  FILE
+2026-12-01T10:00:00Z   signup     reader@example.com   The Quantum Paradox   
+2026-12-02T11:00:00Z   download   second@example.com   The Quantum Paradox   novel.epub
+2026-12-03T12:00:00Z   view       third@example.com    The Quantum Paradox   
+
+Page 1 of 2 (total: 5)
+
+CHECK PASS j3 logs past the end: Page 9 is past the last page.
+
+Page 9 of 2 (total: 5)
+
+CHECK PASS j3 metrics: Metric                     Total
+Total Book Projects        0
+Total Uploaded Files       0
+Total Reader Downloads     4
+Total Landing Page Views   11
+
+CHECK PASS j3 metrics json: {
+  "total_downloads": 4,
+  "total_files": 0,
+  "total_projects": 0,
+  "total_views": 11
+}
+
+NOTE j3 limit zero: exit=0 query=[{'time': '2026-12-05T03:07:09Z', 'method': 'GET', 'path': '/api/v1/logs', 'query': {'page': ['1']}, 'host': '127.0.0.1:53965', 'authorization': 'Bearer bb_pat_explore_fixture', 'content_type': None, 'body_len': 0, 'body_sha256': '', 'server': 'api', 'status': 200, 'elapsed_s': 0.0}] stdout=TIME                   TYPE       READER               BOOK                  FILE
+2026-12-01T10:00:00Z   signup     reader@example.com   The Quantum Paradox   
+2026-12-02T11:00:00Z   download   second@example.com   The Quantum Paradox   novel.epub
+2026-12-03T12:00:00Z   view       third@example.com    The Quantum Paradox   
+
+Page 1 of 2 (total: 5)
+

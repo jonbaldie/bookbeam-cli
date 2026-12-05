@@ -1,0 +1,13 @@
+host=http://127.0.0.1:52944 rcvbuf=4096
+== replay-1 exit=0 elapsed=26.278s progress=0
+Uploading novel.epub (180000 bytes) to project #1...
+✓ Uploaded file #9 (novel.epub) successfully.
+
+
+server reads=178 first=(0.0, 174) last=(26.087, 180242)
+== replay-2 exit=0 elapsed=26.854s progress=0
+Uploading novel.epub (180000 bytes) to project #1...
+✓ Uploaded file #9 (novel.epub) successfully.
+
+
+server reads=178 first=(0.0, 174) last=(26.655, 180242)
