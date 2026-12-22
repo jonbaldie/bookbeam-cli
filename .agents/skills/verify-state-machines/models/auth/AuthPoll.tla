@@ -22,7 +22,8 @@ Pending == /\ phase = "Read response" /\ phase' = "Check deadline" /\ checked' =
 SlowDown == /\ phase = "Read response" /\ phase' = "Check deadline" /\ checked' = FALSE
             /\ interval' = interval + 5 /\ pendingInterval' = interval + 5
             /\ UNCHANGED <<now, polls, token, saved, reported, cancelled, saveChecked>>
-TokenResponse == /\ phase = "Read response" /\ token' \in {"empty", "nonempty"}
+TokenResponse == /\ phase = "Read response"
+                 /\ token' \in IF Mutation = 6 THEN {"empty", "nonempty"} ELSE {"nonempty"}
                  /\ phase' = "Check cancellation"
                  /\ UNCHANGED <<now, interval, polls, saved, reported, checked, pendingInterval, cancelled, saveChecked>>
 ResponseError == /\ phase = "Read response" /\ phase' = "Failed"

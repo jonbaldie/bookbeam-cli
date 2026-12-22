@@ -3,7 +3,6 @@ package cmd
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -55,17 +54,18 @@ func TestFormalAuthFindingPollAfterExpiry(t *testing.T) {
 	}
 }
 
-func TestFormalAuthFindingEmptyTokenLogin(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func TestFormalAuthRejectsEmptyTokenLogin(t *testing.T) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/code") {
-			io.WriteString(w, `{"expires_in":60,"interval":1}`)
+			io.WriteString(w, `{"expires_in":60,"interval":1,"verification_uri_complete":"`+server.URL+`/oauth/device"}`)
 		} else {
 			io.WriteString(w, `{}`)
 		}
 	}))
 	defer server.Close()
 	dir := t.TempDir()
-	settings, err := config.Resolve(dir, func(string) string { return "" }, config.Overrides{})
+	settings, err := config.Resolve(dir, func(string) string { return "" }, config.Overrides{Host: server.URL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,16 +73,11 @@ func TestFormalAuthFindingEmptyTokenLogin(t *testing.T) {
 	a := &app{settings: settings, apiCli: client.New(server.URL, ""), printer: &output.Printer{JSON: true, Out: &out}, sleep: func(context.Context, time.Duration) error { return nil }, openURL: func(string) {}}
 	command := loginCmd(a)
 	command.SetArgs(nil)
-	if err := command.Execute(); err != nil {
-		t.Fatal(err)
+	if err := command.Execute(); err == nil {
+		t.Fatalf("empty-token login unexpectedly succeeded output=%q", out.String())
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "config.json"))
-	var result struct {
-		LoggedIn bool `json:"logged_in"`
-	}
-	decodeErr := json.Unmarshal(out.Bytes(), &result)
-	if err != nil || decodeErr != nil || !result.LoggedIn || settings.Token() != "" || strings.Contains(string(data), `"token"`) {
-		t.Fatalf("empty-token finding not reproduced output=%q config=%q err=%v", out.String(), data, err)
+	if settings.Token() != "" || out.Len() != 0 {
+		t.Fatalf("empty-token login mutated state token=%q output=%q", settings.Token(), out.String())
 	}
 }
 
@@ -187,9 +182,9 @@ func TestFormalAuthCancellationBeforeSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api := client.New("https://example.test", "")
+	api := client.New("https://bookbeam.app", "")
 	api.HTTPClient.Transport = formalRoundTrip(func(r *http.Request) (*http.Response, error) {
-		body := `{"expires_in":60,"interval":1}`
+		body := `{"expires_in":60,"interval":1,"verification_uri_complete":"https://bookbeam.app/oauth/device"}`
 		var stream io.ReadCloser = io.NopCloser(strings.NewReader(body))
 		if strings.HasSuffix(r.URL.Path, "/token") {
 			stream = &formalCancelBody{Reader: strings.NewReader(`{"access_token":"new"}`), cancel: cancel}
