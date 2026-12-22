@@ -20,6 +20,7 @@ import (
 func TestCancelledDeviceWaitDoesNotPollOrSaveToken(t *testing.T) {
 	isolateHome(t)
 	t.Setenv("BOOKBEAM_TOKEN", "")
+	t.Setenv("PATH", t.TempDir())
 	waiting := make(chan struct{})
 	reader, writer, err := os.Pipe()
 	if err != nil {
@@ -39,7 +40,7 @@ func TestCancelledDeviceWaitDoesNotPollOrSaveToken(t *testing.T) {
 	var polls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/oauth/device/code" {
-			fmt.Fprint(w, `{"device_code":"fixture","expires_in":120,"interval":60}`)
+			fmt.Fprintf(w, `{"device_code":"fixture","verification_uri_complete":"http://%s/oauth/device","expires_in":120,"interval":60}`, r.Host)
 			return
 		}
 		polls.Add(1)
