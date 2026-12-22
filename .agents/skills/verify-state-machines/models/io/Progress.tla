@@ -5,7 +5,7 @@ VARIABLES written, queued, observed, returned
 vars == <<written,queued,observed,returned>>
 Init == /\ written = 0 /\ queued = 0 /\ observed = 0 /\ returned = FALSE
 Write == /\ written < 2 /\ written' = written + 1
-         /\ queued' = IF queued = 0 THEN (IF Mutant = 1 THEN written + 2 ELSE written + 1) ELSE queued
+         /\ queued' = IF Mutant = 1 THEN written + 2 ELSE written + 1
          /\ UNCHANGED <<observed,returned>>
 Observe == /\ ~returned /\ queued > 0 /\ observed' = queued /\ queued' = 0
            /\ UNCHANGED <<written,returned>>

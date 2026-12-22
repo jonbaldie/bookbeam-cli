@@ -129,7 +129,7 @@ func TestFormalMultipartProgressIsBoundedAndActual(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("full progress channel blocked producer")
 	}
-	if n := <-updates; n != 3 {
+	if n := <-updates; n != 6 {
 		t.Fatalf("progress %d", n)
 	}
 	if w.bytes != 6 {

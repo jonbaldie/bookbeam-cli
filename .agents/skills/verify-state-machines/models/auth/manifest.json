@@ -6,6 +6,7 @@
     "invariant": [
       "BackoffOnlyOnSlowDown",
       "ReportRequiresSave",
+      "LoginHasToken",
       "WaitCancellationStopsPolling",
       "SaveRequiresCancellationCheck",
       "UnauthorizedIsTerminal"
@@ -39,10 +40,10 @@
   },
   {
     "model": "AuthPoll.tla",
-    "config": "AuthPoll.finding-empty-token.cfg",
+    "config": "AuthPoll.mutant-6.cfg",
     "expectation": "fail",
     "invariant": "LoginHasToken",
-    "kind": "finding",
+    "kind": "mutant",
     "machine": "S1"
   },
   {

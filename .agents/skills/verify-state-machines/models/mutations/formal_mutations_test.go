@@ -316,7 +316,7 @@ func TestFormalProjectionGeneratedInputs(t *testing.T) {
 	for _, access := range []bool{false, true} {
 		for _, active := range []bool{false, true} {
 			for _, subscription := range []bool{false, true} {
-				for _, offerURL := range []string{"absent", "", "https://example.test/pay"} {
+				for _, offerURL := range []string{"absent", "", "https://bookbeam.lemonsqueezy.com/checkout/buy/123"} {
 					var sub any
 					if subscription {
 						sub = map[string]any{"active": active, "status": "arbitrary", "ends_at": "expired"}
