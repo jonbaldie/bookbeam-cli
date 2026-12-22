@@ -93,3 +93,33 @@ func TestLogsFooterBoundary(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestLogsRejectsNonPositiveLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		limit string
+		want  string
+	}{
+		{"zero", "0", "invalid limit 0: must be at least 1"},
+		{"negative", "-3", "invalid limit -3: must be at least 1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ts, seen := ntdServer(t, 200, ntdLogsPage)
+			a, buf := ntdApp(ts.URL, false)
+			cmd := logsCmd(a)
+			if err := cmd.Flags().Set("limit", tc.limit); err != nil {
+				t.Fatal(err)
+			}
+			err := runCommand(cmd, nil)
+			if err == nil || err.Error() != tc.want {
+				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+			if len(*seen) != 0 {
+				t.Errorf("expected no HTTP requests, got %+v", *seen)
+			}
+			if buf.Len() != 0 {
+				t.Errorf("expected empty output, got %q", buf.String())
+			}
+		})
+	}
+}

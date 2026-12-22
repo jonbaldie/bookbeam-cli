@@ -46,14 +46,15 @@ func logsCmd(a *app) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			query := url.Values{}
 			limit, _ := cmd.Flags().GetInt("limit")
+			if limit < 1 {
+				return fmt.Errorf("invalid limit %d: must be at least 1", limit)
+			}
 			pageNum, _ := cmd.Flags().GetInt("page")
 			event, _ := cmd.Flags().GetString("event")
 			if pageNum > 0 {
 				query.Set("page", strconv.Itoa(pageNum))
 			}
-			if limit > 0 {
-				query.Set("per_page", strconv.Itoa(min(limit, maxLogsPerPage)))
-			}
+			query.Set("per_page", strconv.Itoa(min(limit, maxLogsPerPage)))
 
 			raw, err := a.apiCli.GetWithContext(cmd.Context(), "/api/v1/logs", query)
 			if err != nil {
