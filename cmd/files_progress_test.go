@@ -361,10 +361,10 @@ func TestUploadProgressReporterBoundsAndStop(t *testing.T) {
 }
 
 type gatedOutput struct {
-	mu     sync.Mutex
-	buf    bytes.Buffer
-	seen   chan struct{}
-	once   sync.Once
+	mu   sync.Mutex
+	buf  bytes.Buffer
+	seen chan struct{}
+	once sync.Once
 }
 
 func (g *gatedOutput) Write(p []byte) (int, error) {
