@@ -186,8 +186,8 @@ func TestSecurityDeviceLoginRejectsEmptyAccessToken(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), "empty access token") {
 				t.Fatalf("expected empty access token error for %s, got %v", tc.name, err)
 			}
-			if s.tokenCalls != 1 {
-				t.Errorf("expected exactly 1 token poll call, got %d", s.tokenCalls)
+			if len(s.tokenPayloads) != 1 {
+				t.Errorf("expected exactly 1 token poll call, got %d", len(s.tokenPayloads))
 			}
 			if strings.Contains(h.out.String(), "Successfully authenticated") {
 				t.Errorf("must not print success message, got %q", h.out.String())
