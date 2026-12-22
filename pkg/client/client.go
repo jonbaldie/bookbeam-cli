@@ -331,7 +331,10 @@ func (w *progressWriter) Write(p []byte) (int, error) {
 			case <-w.updates:
 			default:
 			}
-			w.updates <- w.bytes
+			select {
+			case w.updates <- w.bytes:
+			default:
+			}
 		}
 	}
 	return n, err

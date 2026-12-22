@@ -142,3 +142,11 @@ func TestMultipartProgressReportsFileBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressWriterDoesNotBlockOnUnbufferedChannel(t *testing.T) {
+	unbuffered := make(chan int64)
+	w := &progressWriter{writer: io.Discard, updates: unbuffered}
+	if n, err := w.Write([]byte("nonblock")); n != 8 || err != nil {
+		t.Fatalf("unbuffered write = %d, %v", n, err)
+	}
+}

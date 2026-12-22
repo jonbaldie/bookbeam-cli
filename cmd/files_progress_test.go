@@ -359,3 +359,70 @@ func TestUploadProgressReporterBoundsAndStop(t *testing.T) {
 		t.Fatalf("interval between emits = %v, want >= %v", times[1].Sub(times[0]), interval)
 	}
 }
+
+type gatedOutput struct {
+	mu     sync.Mutex
+	buf    bytes.Buffer
+	seen   chan struct{}
+	once   sync.Once
+}
+
+func (g *gatedOutput) Write(p []byte) (int, error) {
+	g.mu.Lock()
+	n, err := g.buf.Write(p)
+	g.mu.Unlock()
+	if strings.HasPrefix(string(p), "Transferred ") {
+		g.once.Do(func() { close(g.seen) })
+	}
+	return n, err
+}
+
+func (g *gatedOutput) String() string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.buf.String()
+}
+
+type waitUntilProgressTransport struct {
+	seen <-chan struct{}
+}
+
+func (w waitUntilProgressTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	defer r.Body.Close()
+	if _, err := io.Copy(io.Discard, r.Body); err != nil {
+		return nil, err
+	}
+	select {
+	case <-w.seen:
+	case <-time.After(3 * time.Second):
+		return nil, errors.New("timed out waiting for progress before response")
+	}
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Body:       io.NopCloser(strings.NewReader(`{"data":{"id":56,"filename":"sample.epub"}}`)),
+		Header:     make(http.Header),
+	}, nil
+}
+
+func TestUploadProgressAppearsBeforeServerResponds(t *testing.T) {
+	const fileSize = 180 * 1024
+	path := filepath.Join(t.TempDir(), "sample.epub")
+	if err := os.WriteFile(path, make([]byte, fileSize), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out := &gatedOutput{seen: make(chan struct{})}
+	api := client.New("http://example.test", "test")
+	api.HTTPClient = &http.Client{Transport: waitUntilProgressTransport{seen: out.seen}}
+	a := &app{apiCli: api, printer: &output.Printer{Out: out}}
+
+	if err := runCommand(filesUploadCmd(a), []string{"10", path}); err != nil {
+		t.Fatalf("unexpected error: %v (output=%q)", err, out.String())
+	}
+	counts, err := parseTransferredLines(out.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(counts) == 0 || counts[len(counts)-1] != fileSize {
+		t.Fatalf("counts = %v, want final %d in %q", counts, fileSize, out.String())
+	}
+}
