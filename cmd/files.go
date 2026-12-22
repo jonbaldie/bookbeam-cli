@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jonbaldie/bookbeam-cli/pkg/client"
@@ -114,13 +115,13 @@ func filesUploadCmd(a *app) *cobra.Command {
 
 			a.printer.Info(fmt.Sprintf("Uploading %s (%d bytes) to project #%d...", filepath.Base(filePath), stat.Size(), projectID))
 
-			lastUpdate := time.Now()
-			raw, err := client.PostMultipartWithProgress(a.apiCli, cmd.Context(), fmt.Sprintf("/api/v1/projects/%d/files", projectID), nil, "file", filePath, func(bytes int64) {
-				if time.Since(lastUpdate) >= time.Second {
-					a.printer.Info(fmt.Sprintf("Transferred %d file bytes to the transport...", bytes))
-					lastUpdate = time.Now()
-				}
+			progress := newUploadProgress(time.Second, func(bytes int64) {
+				a.printer.Info(fmt.Sprintf("Transferred %d file bytes to the transport...", bytes))
 			})
+			defer progress.stop()
+
+			raw, err := client.PostMultipartWithProgress(a.apiCli, cmd.Context(), fmt.Sprintf("/api/v1/projects/%d/files", projectID), nil, "file", filePath, progress.report)
+			progress.stop()
 			if err != nil {
 				return err
 			}
@@ -135,6 +136,70 @@ func filesUploadCmd(a *app) *cobra.Command {
 			created := response.Data
 			return a.printer.Success(doc, fmt.Sprintf("✓ Uploaded file #%d (%s) successfully.", created.ID, created.Filename))
 		},
+	}
+}
+
+type uploadProgress struct {
+	mu       sync.Mutex
+	interval time.Duration
+	emit     func(int64)
+	latest   int64
+	printed  int64
+	nextAt   time.Time
+	timer    *time.Timer
+	stopped  bool
+}
+
+func newUploadProgress(interval time.Duration, emit func(int64)) *uploadProgress {
+	return &uploadProgress{
+		interval: interval,
+		emit:     emit,
+		nextAt:   time.Now().Add(interval),
+	}
+}
+
+func (p *uploadProgress) report(bytes int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stopped {
+		return
+	}
+	p.latest = bytes
+	p.tryEmitLocked()
+}
+
+func (p *uploadProgress) flush() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stopped {
+		return
+	}
+	p.timer = nil
+	p.tryEmitLocked()
+}
+
+func (p *uploadProgress) tryEmitLocked() {
+	if p.latest <= p.printed {
+		return
+	}
+	if wait := time.Until(p.nextAt); wait > 0 {
+		if p.timer == nil {
+			p.timer = time.AfterFunc(wait, p.flush)
+		}
+		return
+	}
+	p.emit(p.latest)
+	p.printed = p.latest
+	p.nextAt = time.Now().Add(p.interval)
+}
+
+func (p *uploadProgress) stop() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stopped = true
+	if p.timer != nil {
+		p.timer.Stop()
+		p.timer = nil
 	}
 }
 

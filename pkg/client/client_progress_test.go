@@ -39,6 +39,20 @@ func TestProgressWriterReportsOnlyWrittenBytes(t *testing.T) {
 	}
 }
 
+func TestProgressWriterKeepsLatestWhenChannelFull(t *testing.T) {
+	updates := make(chan int64, 1)
+	w := &progressWriter{writer: io.Discard, updates: updates}
+	if n, err := w.Write([]byte("book")); n != 4 || err != nil {
+		t.Fatalf("first write = %d, %v", n, err)
+	}
+	if n, err := w.Write([]byte("stream")); n != 6 || err != nil {
+		t.Fatalf("second write = %d, %v", n, err)
+	}
+	if got := <-updates; got != 10 {
+		t.Fatalf("latest progress = %d, want 10", got)
+	}
+}
+
 type pacedTransport struct{ final <-chan struct{} }
 
 func (p pacedTransport) RoundTrip(r *http.Request) (*http.Response, error) {

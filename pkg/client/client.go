@@ -272,7 +272,7 @@ func (c *Client) postMultipartWithProgress(ctx context.Context, path string, fie
 	return reportMultipartProgress(ctx, send, updates, progress)
 }
 
-func writeMultipart(writer *multipart.Writer, file *os.File, fieldName, filePath string, fields map[string]string, report bool, updates chan<- int64) error {
+func writeMultipart(writer *multipart.Writer, file *os.File, fieldName, filePath string, fields map[string]string, report bool, updates chan int64) error {
 	part, err := writer.CreateFormFile(fieldName, filepath.Base(filePath))
 	if err != nil {
 		return err
@@ -316,7 +316,7 @@ func reportMultipartProgress(ctx context.Context, send func() ([]byte, error), u
 
 type progressWriter struct {
 	writer  io.Writer
-	updates chan<- int64
+	updates chan int64
 	bytes   int64
 }
 
@@ -327,6 +327,11 @@ func (w *progressWriter) Write(p []byte) (int, error) {
 		select {
 		case w.updates <- w.bytes:
 		default:
+			select {
+			case <-w.updates:
+			default:
+			}
+			w.updates <- w.bytes
 		}
 	}
 	return n, err
