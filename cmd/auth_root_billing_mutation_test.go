@@ -520,7 +520,7 @@ func (s *arbDeviceServer) handler(t *testing.T) http.HandlerFunc {
 		switch r.URL.Path {
 		case "/api/v1/oauth/device/code":
 			s.codePayloads = append(s.codePayloads, payload)
-			arbWriteJSON(w, s.codeStatus, s.codeBody)
+			arbWriteJSON(w, s.codeStatus, strings.ReplaceAll(s.codeBody, "{{HOST}}", "http://"+r.Host))
 		case "/api/v1/oauth/device/token":
 			s.tokenPayloads = append(s.tokenPayloads, payload)
 			if len(s.tokenReplies) == 0 {
@@ -544,7 +544,7 @@ func (s *arbDeviceServer) reply(status int, body string) {
 	}{status, body})
 }
 
-const arbDeviceCode = `{"device_code":"dev-1","user_code":"ABCD-EFGH","verification_uri":"https://v.example.com","verification_uri_complete":"https://v.example.com/?code=ABCD-EFGH","expires_in":600,"interval":3}`
+const arbDeviceCode = `{"device_code":"dev-1","user_code":"ABCD-EFGH","verification_uri":"{{HOST}}/oauth/device","verification_uri_complete":"{{HOST}}/oauth/device?code=ABCD-EFGH","expires_in":600,"interval":3}`
 
 func TestARBDeviceLoginSuccessAfterPendingAndSlowDown(t *testing.T) {
 	arbIsolate(t)
@@ -559,10 +559,11 @@ func TestARBDeviceLoginSuccessAfterPendingAndSlowDown(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	verifyURL := h.baseURL + "/oauth/device?code=ABCD-EFGH"
 	want := "Initiating device login with " + h.baseURL + "...\n" +
 		"\n" +
 		"! Your one-time verification code is: ABCD-EFGH\n" +
-		"- Open verification page: https://v.example.com/?code=ABCD-EFGH\n" +
+		"- Open verification page: " + verifyURL + "\n" +
 		"\n" +
 		"Waiting for authorization in browser...\n" +
 		"\n" +
@@ -570,7 +571,7 @@ func TestARBDeviceLoginSuccessAfterPendingAndSlowDown(t *testing.T) {
 	if h.out.String() != want {
 		t.Errorf("output:\n%q\nwant:\n%q", h.out.String(), want)
 	}
-	if !reflect.DeepEqual(h.opened, []string{"https://v.example.com/?code=ABCD-EFGH"}) {
+	if !reflect.DeepEqual(h.opened, []string{verifyURL}) {
 		t.Errorf("opened %v", h.opened)
 	}
 	if want := []time.Duration{3 * time.Second, 3 * time.Second, 8 * time.Second}; !reflect.DeepEqual(h.sleeps, want) {
@@ -597,7 +598,7 @@ func TestARBDeviceLoginSuccessAfterPendingAndSlowDown(t *testing.T) {
 
 func TestARBDeviceLoginDefaultsIntervalToFiveSeconds(t *testing.T) {
 	arbIsolate(t)
-	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"https://v.example.com","expires_in":60,"interval":0}`}
+	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"{{HOST}}/oauth/device","expires_in":60,"interval":0}`}
 	s.reply(200, `{"access_token":"t"}`)
 	h := arbNewHarness(t, s.handler(t), false)
 	if err := arbRun(t, loginCmd(h.a)); err != nil {
@@ -610,7 +611,7 @@ func TestARBDeviceLoginDefaultsIntervalToFiveSeconds(t *testing.T) {
 
 func TestARBDeviceLoginIntervalOfOneIsKept(t *testing.T) {
 	arbIsolate(t)
-	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"https://v.example.com","expires_in":60,"interval":1}`}
+	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"{{HOST}}/oauth/device","expires_in":60,"interval":1}`}
 	s.reply(200, `{"access_token":"t"}`)
 	h := arbNewHarness(t, s.handler(t), false)
 	if err := arbRun(t, loginCmd(h.a)); err != nil {
@@ -623,7 +624,7 @@ func TestARBDeviceLoginIntervalOfOneIsKept(t *testing.T) {
 
 func TestARBDeviceLoginTimesOut(t *testing.T) {
 	arbIsolate(t)
-	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"https://v.example.com","expires_in":0,"interval":2}`}
+	s := &arbDeviceServer{codeStatus: 200, codeBody: `{"device_code":"d","user_code":"U","verification_uri_complete":"{{HOST}}/oauth/device","expires_in":0,"interval":2}`}
 	h := arbNewHarness(t, s.handler(t), false)
 	err := arbRun(t, loginCmd(h.a))
 	if err == nil || err.Error() != "device authorization timed out; please run 'bookbeam auth login' again" {
@@ -993,10 +994,11 @@ func TestARBBillingStatusJSONAndErrors(t *testing.T) {
 }
 
 func TestARBBillingCheckout(t *testing.T) {
+	const checkoutURL = "https://bookbeam.lemonsqueezy.com/checkout/buy/123"
 	var path string
 	h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
 		path = r.URL.Path
-		arbWriteJSON(w, 200, `{"active_offer":{"checkout_url":"https://pay.example.com"}}`)
+		arbWriteJSON(w, 200, fmt.Sprintf(`{"active_offer":{"checkout_url":%q}}`, checkoutURL))
 	}, true)
 	if err := arbRun(t, billingCheckoutCmd(h.a)); err != nil {
 		t.Fatal(err)
@@ -1004,7 +1006,7 @@ func TestARBBillingCheckout(t *testing.T) {
 	if path != "/api/v1/billing" {
 		t.Errorf("path %s", path)
 	}
-	if h.out.String() != "{\n  \"active_offer\": {\n    \"checkout_url\": \"https://pay.example.com\"\n  }\n}\n" {
+	if h.out.String() != fmt.Sprintf("{\n  \"active_offer\": {\n    \"checkout_url\": %q\n  }\n}\n", checkoutURL) {
 		t.Errorf("got %q", h.out.String())
 	}
 	if len(h.opened) != 0 {
@@ -1012,7 +1014,7 @@ func TestARBBillingCheckout(t *testing.T) {
 	}
 
 	h = arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
-		arbWriteJSON(w, 200, `{"active_offer":{"checkout_url":"https://pay.example.com"}}`)
+		arbWriteJSON(w, 200, fmt.Sprintf(`{"active_offer":{"checkout_url":%q}}`, checkoutURL))
 	}, true)
 	h.a.printer.Out = arbFailingWriter{}
 	if err := arbRun(t, billingCheckoutCmd(h.a)); err == nil {
@@ -1047,16 +1049,17 @@ func TestARBBillingCheckout(t *testing.T) {
 }
 
 func TestARBBillingCheckoutTextOpensBrowser(t *testing.T) {
+	const checkoutURL = "https://bookbeam.lemonsqueezy.com/checkout/buy/123"
 	h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
-		arbWriteJSON(w, 200, `{"active_offer":{"checkout_url":"https://pay.example.com"}}`)
+		arbWriteJSON(w, 200, fmt.Sprintf(`{"active_offer":{"checkout_url":%q}}`, checkoutURL))
 	}, false)
 	if err := arbRun(t, billingCheckoutCmd(h.a)); err != nil {
 		t.Fatal(err)
 	}
-	if h.out.String() != "Checkout URL: https://pay.example.com\n" {
+	if h.out.String() != "Checkout URL: "+checkoutURL+"\n" {
 		t.Errorf("got %q", h.out.String())
 	}
-	if len(h.opened) != 1 || h.opened[0] != "https://pay.example.com" {
+	if len(h.opened) != 1 || h.opened[0] != checkoutURL {
 		t.Errorf("opened %v", h.opened)
 	}
 }

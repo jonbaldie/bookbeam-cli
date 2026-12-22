@@ -125,6 +125,9 @@ func billingCheckoutCmd(a *app) *cobra.Command {
 			}
 
 			url := b.ActiveOffer.CheckoutURL
+			if err := validateCheckoutURL(url); err != nil {
+				return err
+			}
 			return a.printer.Launch(responseDocument(raw), fmt.Sprintf("Checkout URL: %s", url), func() { a.openURL(url) })
 		},
 	}

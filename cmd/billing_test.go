@@ -20,7 +20,7 @@ const lifetimeDealResponse = `{
 		"description": "One-time payment. Lifetime access.",
 		"price_label": "$99 one-time",
 		"is_subscription": false,
-		"checkout_url": "https://pay.example.com/checkout/123"
+		"checkout_url": "https://bookbeam.lemonsqueezy.com/checkout/buy/123"
 	}
 }`
 
@@ -39,7 +39,7 @@ func TestIssue2BillingStatusRepro(t *testing.T) {
 		"Subscription          none\n" +
 		"Subscription Status   none\n" +
 		"Active Offer          Founder's Lifetime Deal ($99 one-time)\n" +
-		"Checkout Link         https://pay.example.com/checkout/123\n"
+		"Checkout Link         https://bookbeam.lemonsqueezy.com/checkout/buy/123\n"
 	if h.out.String() != want {
 		t.Errorf("got\n%q\nwant\n%q", h.out.String(), want)
 	}
@@ -55,10 +55,10 @@ func TestIssue2BillingCheckoutRepro(t *testing.T) {
 		t.Fatalf("billing checkout error: %v", err)
 	}
 
-	if h.out.String() != "Checkout URL: https://pay.example.com/checkout/123\n" {
+	if h.out.String() != "Checkout URL: https://bookbeam.lemonsqueezy.com/checkout/buy/123\n" {
 		t.Errorf("got %q", h.out.String())
 	}
-	if len(h.opened) != 1 || h.opened[0] != "https://pay.example.com/checkout/123" {
+	if len(h.opened) != 1 || h.opened[0] != "https://bookbeam.lemonsqueezy.com/checkout/buy/123" {
 		t.Errorf("opened %v", h.opened)
 	}
 }

@@ -3,10 +3,12 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os/exec"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/jonbaldie/bookbeam-cli/pkg/client"
@@ -73,6 +75,9 @@ func loginCmd(a *app) *cobra.Command {
 			var deviceResp DeviceCodeResponse
 			if err := json.Unmarshal(rawResp, &deviceResp); err != nil {
 				return fmt.Errorf("invalid server response: %w", err)
+			}
+			if err := validateDeviceVerificationURL(deviceResp.VerificationURIComplete, a.settings.Host()); err != nil {
+				return err
 			}
 
 			a.printer.Info("")
@@ -222,6 +227,9 @@ func parseDeviceToken(raw []byte) (string, error) {
 	var tokenResp DeviceTokenResponse
 	if err := json.Unmarshal(raw, &tokenResp); err != nil {
 		return "", fmt.Errorf("failed to parse token response: %w", err)
+	}
+	if strings.TrimSpace(tokenResp.AccessToken) == "" {
+		return "", errors.New("server returned an empty access token")
 	}
 	return tokenResp.AccessToken, nil
 }
