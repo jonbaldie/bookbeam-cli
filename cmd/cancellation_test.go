@@ -20,7 +20,6 @@ import (
 func TestCancelledDeviceWaitDoesNotPollOrSaveToken(t *testing.T) {
 	isolateHome(t)
 	t.Setenv("BOOKBEAM_TOKEN", "")
-	t.Setenv("PATH", t.TempDir())
 	waiting := make(chan struct{})
 	reader, writer, err := os.Pipe()
 	if err != nil {

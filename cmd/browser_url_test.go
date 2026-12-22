@@ -183,8 +183,11 @@ func TestSecurityDeviceLoginRejectsEmptyAccessToken(t *testing.T) {
 			h.a.settings = testSettingsIn(t, h.configDir, h.baseURL, "existing-secret-token")
 
 			err := arbRun(t, loginCmd(h.a))
-			if err == nil {
-				t.Fatalf("expected error for %s, got nil", tc.name)
+			if err == nil || !strings.Contains(err.Error(), "empty access token") {
+				t.Fatalf("expected empty access token error for %s, got %v", tc.name, err)
+			}
+			if s.tokenCalls != 1 {
+				t.Errorf("expected exactly 1 token poll call, got %d", s.tokenCalls)
 			}
 			if strings.Contains(h.out.String(), "Successfully authenticated") {
 				t.Errorf("must not print success message, got %q", h.out.String())
