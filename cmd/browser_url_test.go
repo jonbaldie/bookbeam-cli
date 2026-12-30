@@ -232,6 +232,7 @@ func TestSecurityDeviceVerificationURLCases(t *testing.T) {
 		url     string
 		apiHost string
 	}{
+		{"loopback scheme downgrade", "http://localhost:443/oauth/device", "https://localhost"},
 		{"ftp on loopback", "ftp://localhost/oauth/device", "http://localhost"},
 		{"http default 80 vs explicit 443", "http://localhost:443/oauth/device", "http://localhost"},
 		{"https default 443 vs explicit 80", "https://bookbeam.app:80/oauth/device", "https://bookbeam.app"},
@@ -291,5 +292,14 @@ func TestSecurityBillingCheckoutAllowsValidURLs(t *testing.T) {
 				t.Errorf("validateCheckoutURL(%q) = nil, want error", rawURL)
 			}
 		})
+	}
+}
+
+func TestCheckoutRejectsUnrelatedLocalService(t *testing.T) {
+	h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
+		arbWriteJSON(w, 200, `{"active_offer":{"checkout_url":"http://localhost:8123/checkout"}}`)
+	}, false)
+	if err := arbRun(t, billingCheckoutCmd(h.a)); err == nil || len(h.opened) != 0 {
+		t.Errorf("unexpected checkout launch, err=%v", err)
 	}
 }
