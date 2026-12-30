@@ -384,3 +384,18 @@ func TestHumanOutputKeepsFieldsOnOneLine(t *testing.T) {
 		t.Errorf("JSON value changed: %q, %v", decoded, err)
 	}
 }
+
+func TestCredentialVariantsAreMasked(t *testing.T) {
+	data := map[string]any{"token_id": 42, "token_type": "Bearer"}
+	for _, key := range []string{"access_token", "refreshToken", "client_secret", "apiToken", "API-Key", "app_password", "authorization"} {
+		data[key] = "fixture"
+	}
+	var buf bytes.Buffer
+	p := Printer{Out: &buf, JSON: true}
+	if err := p.Success([]any{data}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "fixture") || strings.Count(buf.String(), "********") != 7 || !strings.Contains(buf.String(), `"token_id": 42`) || !strings.Contains(buf.String(), `"token_type": "Bearer"`) {
+		t.Errorf("credential or metadata mismatch: %s", buf.String())
+	}
+}

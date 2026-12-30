@@ -1024,15 +1024,11 @@ func TestARBBillingCheckout(t *testing.T) {
 		t.Errorf("failed output must not open a browser, opened %v", h.opened)
 	}
 
-	for body, want := range map[string]string{
-		`{"active_offer":{"checkout_url":""}}`: `checkout unavailable: {"active_offer":{"checkout_url":""}}`,
-		`{"active_offer":null}`:                `checkout unavailable: {"active_offer":null}`,
-		`not json`:                             "checkout unavailable: not json",
-	} {
+	for _, body := range []string{`{"active_offer":{"checkout_url":""}}`, `{"active_offer":null}`, `not json`, `{"access_token":"fixture"}`} {
 		h = arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
 			arbWriteJSON(w, 200, body)
 		}, true)
-		if err := arbRun(t, billingCheckoutCmd(h.a)); err == nil || err.Error() != want {
+		if err := arbRun(t, billingCheckoutCmd(h.a)); err == nil || err.Error() != "checkout unavailable" {
 			t.Errorf("body %q: got %v", body, err)
 		}
 		if h.out.Len() != 0 {

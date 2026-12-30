@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"net/http"
-	"strings"
+
 	"testing"
 )
 
@@ -70,7 +70,7 @@ func TestIssue2BillingCheckoutNoURL(t *testing.T) {
 	}, false)
 
 	err := arbRun(t, billingCheckoutCmd(h.a))
-	if err == nil || !strings.Contains(err.Error(), "checkout unavailable: "+raw) {
+	if err == nil || err.Error() != "checkout unavailable" {
 		t.Fatalf("expected unavailable error, got %v", err)
 	}
 }
