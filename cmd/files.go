@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"mime"
@@ -203,6 +204,8 @@ func (p *uploadProgress) stop() {
 	}
 }
 
+const maxBookBytes = 64 << 20
+
 func filesDownloadCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "download <project-id> <file-id>",
@@ -215,11 +218,20 @@ func filesDownloadCmd(a *app) *cobra.Command {
 			}
 			outputFlag, _ := cmd.Flags().GetString("output")
 
-			resp, err := a.apiCli.RequestWithContext(cmd.Context(), http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/files/%d/download", projectID, fileID), nil, "")
+			timeout := a.apiCli.TransferTimeout
+			if timeout <= 0 || timeout > 30*time.Minute {
+				timeout = 30 * time.Minute
+			}
+			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
+			defer cancel()
+			resp, err := a.apiCli.RequestWithContext(ctx, http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/files/%d/download", projectID, fileID), nil, "")
 			if err != nil {
 				return err
 			}
 			defer resp.Body.Close()
+			if resp.ContentLength > maxBookBytes {
+				return client.ErrResponseTooLarge
+			}
 
 			destPath := resolveDownloadDestination(outputFlag, resp.Header.Get("Content-Disposition"), projectID, fileID)
 
@@ -249,7 +261,7 @@ func saveDownload(destPath string, body io.Reader, replace bool) (int64, error) 
 	defer os.Remove(file.Name())
 	defer file.Close()
 
-	n, err := io.Copy(file, body)
+	n, err := client.CopyBounded(file, body, maxBookBytes)
 	if err != nil {
 		return 0, fmt.Errorf("failed to write file contents: %w", err)
 	}

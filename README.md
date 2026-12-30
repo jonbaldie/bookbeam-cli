@@ -130,6 +130,12 @@ bookbeam links update <project-id> <link-id> --title "Updated Chapter"
 bookbeam links delete <project-id> <link-id> [--force]
 ```
 
+### Transfer limits
+
+The CLI accepts up to 16 MiB per buffered API response, 64 MiB per book
+download and 1 GiB per streamed CSV export. Book downloads time out after
+30 minutes. Use `--output` to replace an existing book file explicitly.
+
 ### Subscriber Records & CSV Export
 
 ```bash

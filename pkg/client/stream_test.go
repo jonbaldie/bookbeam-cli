@@ -146,3 +146,14 @@ func TestResponseLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestCopyBounded(t *testing.T) {
+	for _, input := range []string{"ab", "abc", "abcd"} {
+		var dst bytes.Buffer
+		n, err := CopyBounded(&dst, strings.NewReader(input), 3)
+		want := input[:min(3, len(input))]
+		if n != int64(len(want)) || dst.String() != want || (len(input) > 3 && !errors.Is(err, ErrResponseTooLarge)) || (len(input) <= 3 && err != nil) {
+			t.Errorf("%q: wrote %q, n=%d err=%v", input, dst.String(), n, err)
+		}
+	}
+}
