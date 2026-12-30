@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jonbaldie/bookbeam-cli/pkg/client"
 	"github.com/jonbaldie/bookbeam-cli/pkg/output"
@@ -77,5 +79,34 @@ func TestFilesDownloadFailurePreservesDestination(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestFilesDownloadRejectsOversizedResponse(t *testing.T) {
+	t.Chdir(t.TempDir())
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "67108865")
+	}))
+	defer ts.Close()
+	a, _ := ntdApp(ts.URL, false)
+	err := runCommand(filesDownloadCmd(a), []string{"1", "2"})
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("expected size error, got %v", err)
+	}
+}
+
+func TestBookDownloadHasDeadline(t *testing.T) {
+	t.Chdir(t.TempDir())
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(time.Second):
+		}
+	}))
+	defer ts.Close()
+	a, _ := ntdApp(ts.URL, false)
+	a.apiCli.TransferTimeout = 20 * time.Millisecond
+	if err := runCommand(filesDownloadCmd(a), []string{"1", "2"}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected transfer deadline, got %v", err)
 	}
 }

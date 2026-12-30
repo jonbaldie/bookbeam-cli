@@ -114,3 +114,35 @@ func TestStreamGetCancellationAndTransferTimeout(t *testing.T) {
 		})
 	}
 }
+
+func TestResponseLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		length int64
+		stream bool
+	}{
+		{"declared", 200, 16<<20 + 1, false}, {"error", 422, 16<<20 + 1, false}, {"unknown", 200, -1, false}, {"stream", 200, 1<<30 + 1, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New("https://example.com", "")
+			var input io.Reader = strings.NewReader("short")
+			if tc.length < 0 {
+				input = strings.NewReader(strings.Repeat("x", 16<<20+1))
+			}
+			body := &trackedBody{Reader: input}
+			c.HTTPClient.Transport = streamTransport(func(r *http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: tc.status, ContentLength: tc.length, Body: body, Request: r}, nil
+			})
+			var err error
+			if tc.stream {
+				_, _, err = StreamGet(c, context.Background(), "/csv", io.Discard)
+			} else {
+				_, err = c.Get("/api", nil)
+			}
+			if err == nil || !strings.Contains(err.Error(), "too large") || !body.closed {
+				t.Fatalf("expected rejection and closed body, err=%v closed=%v", err, body.closed)
+			}
+		})
+	}
+}
