@@ -470,3 +470,14 @@ func TestPostMultipartStreamsWithoutLargeMemoryBuffering(t *testing.T) {
 		t.Fatalf("PostMultipart allocated %.2f MB for a 20MB file; expected streamed upload with bounded memory (< 5 MB)", totalAllocMB)
 	}
 }
+
+func TestAPIErrorRedactsNamedCredentials(t *testing.T) {
+	for _, body := range []string{`{"message":"access_token=fixture"}`, `{"error":"Authorization: Bearer fixture"}`, `{"error":"invalid","error_description":"clientSecret: fixture"}`, `{"message":"{\"api-key\":\"fixture\"}"}`} {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(400); _, _ = io.WriteString(w, body) }))
+		_, err := New(ts.URL, "").Get("/api", nil)
+		ts.Close()
+		if err == nil || strings.Contains(err.Error(), "fixture") || !strings.Contains(err.Error(), "400") {
+			t.Errorf("unexpected error: %v", err)
+		}
+	}
+}

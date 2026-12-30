@@ -52,3 +52,22 @@ func TestUsageErrorsStillShowUsage(t *testing.T) {
 		})
 	}
 }
+
+func TestAPIErrorsCannotAddTerminalRows(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(403)
+		_, _ = w.Write([]byte(`{"message":"line\nnext\u001b"}`))
+	}))
+	defer server.Close()
+	out, err := runCLI(t, server, "", "projects", "list")
+	if err == nil || !strings.Contains(out, "line next") || strings.Contains(out, "\x1b") {
+		t.Fatalf("unsafe error %q, %v", out, err)
+	}
+}
+
+func TestSuggestionsRemainReadable(t *testing.T) {
+	out, err := runCLIWithHome(t, t.TempDir(), "projcts")
+	if err == nil || !strings.Contains(strings.Join(strings.Fields(out), " "), "Did you mean this? projects") {
+		t.Fatalf("suggestion = %q, %v", out, err)
+	}
+}

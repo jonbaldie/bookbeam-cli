@@ -81,7 +81,7 @@ func TestResolvePrecedence(t *testing.T) {
 		{"env over defaults", "", env, Overrides{}, "https://env.example", "env-token"},
 		{"flags over env", file, env, flags, "https://flag.example", "flag-token"},
 		{"flags over file", file, nil, flags, "https://flag.example", "flag-token"},
-		{"env host only", file, map[string]string{HostEnv: "https://env.example"}, Overrides{}, "https://env.example", "file-token"},
+		{"env host only", file, map[string]string{HostEnv: "https://env.example"}, Overrides{}, "https://env.example", ""},
 		{"env token only", file, map[string]string{TokenEnv: "env-token"}, Overrides{}, "https://file.example", "env-token"},
 		{"flag host only", file, env, Overrides{Host: "https://flag.example"}, "https://flag.example", "env-token"},
 		{"flag token only", file, env, Overrides{Token: "flag-token"}, "https://env.example", "flag-token"},
@@ -107,7 +107,7 @@ func TestResolvePrecedence(t *testing.T) {
 // config-file layer, whatever overrides are active.
 func TestStoreTokenNeverPersistsOverrides(t *testing.T) {
 	env := envOf(map[string]string{HostEnv: "https://env.example", TokenEnv: "env-token"})
-	flags := Overrides{Host: "https://flag.example", Token: "flag-token"}
+	flags := Overrides{Host: "https://file.example/", Token: "flag-token"}
 	cases := []struct {
 		name  string
 		token string
@@ -129,11 +129,27 @@ func TestStoreTokenNeverPersistsOverrides(t *testing.T) {
 			if got := readConfig(t, dir); got != tc.want {
 				t.Errorf("saved %q, want %q", got, tc.want)
 			}
-			if s.Host() != "https://flag.example" || s.Token() != "flag-token" {
+			if s.Host() != "https://file.example" || s.Token() != "flag-token" {
 				t.Errorf("overrides should still win: %q %q", s.Host(), s.Token())
 			}
 		})
 	}
+}
+
+func TestHostOverrideIsolatesStoredToken(t *testing.T) {
+	const prior = `{"host":"https://saved.example","token":"old"}`
+	dir := writeConfig(t, prior)
+	s, err := Resolve(dir, envOf(nil), Overrides{Host: "https://other.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Token() != "" {
+		t.Error("stored token available to override")
+	}
+	if err := s.StoreToken("new"); err == nil {
+		t.Error("stored token for wrong host")
+	}
+	assertConfigUnchanged(t, dir, prior)
 }
 
 func TestStoreTokenUpdatesTheEffectiveToken(t *testing.T) {
@@ -214,12 +230,14 @@ func TestStoreTokenEnforcesPrivatePermissionsOnExistingFile(t *testing.T) {
 
 func TestStoreTokenReportsDirectoryCreationFailure(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "blocker")
+	s, err := Resolve(filepath.Join(blocker, "sub"), envOf(nil), Overrides{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(blocker, []byte("x"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s := &Settings{path: filepath.Join(blocker, "sub", "config.json")}
-
-	err := s.StoreToken("t")
+	err = s.StoreToken("t")
 	var pathErr *fs.PathError
 	if !errors.As(err, &pathErr) || pathErr.Op != "mkdir" {
 		t.Fatalf("expected mkdir path error, got %v", err)
@@ -398,6 +416,11 @@ func TestResolveHost(t *testing.T) {
 		wantErr string
 	}{
 		{"default", "", "", "", "https://bookbeam.app", ""},
+		{"remote flag", "", "", "http://example.com", "", `invalid --host "http://example.com": HTTPS is required outside loopback`},
+		{"remote env", "", "http://localhost.example.com", "", "", `invalid BOOKBEAM_HOST "http://localhost.example.com": HTTPS is required outside loopback`},
+		{"remote file", `{"host":"http://192.0.2.1"}`, "", "", "", `invalid host "http://192.0.2.1" in `},
+		{"local IPv6", "", "", "http://[::1]:8000", "http://[::1]:8000", ""},
+		{"localhost", "", "", "http://localhost:8000", "http://localhost:8000", ""},
 		{"trailing slashes trimmed", "", "", "https://beam.example.com///", "https://beam.example.com", ""},
 		{"http with port and path", "", "http://127.0.0.1:18787/api/", "", "http://127.0.0.1:18787/api", ""},
 		{"upper-case scheme", "", "", "HTTPS://beam.example.com/", "https://beam.example.com", ""},

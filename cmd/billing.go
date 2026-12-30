@@ -121,11 +121,11 @@ func billingCheckoutCmd(a *app) *cobra.Command {
 
 			var b BillingStatusResponse
 			if err := json.Unmarshal(raw, &b); err != nil || b.ActiveOffer == nil || b.ActiveOffer.CheckoutURL == "" {
-				return fmt.Errorf("checkout unavailable: %s", string(raw))
+				return fmt.Errorf("checkout unavailable")
 			}
 
 			url := b.ActiveOffer.CheckoutURL
-			if err := validateCheckoutURL(url); err != nil {
+			if err := validateCheckoutURL(url, a.settings.Host()); err != nil {
 				return err
 			}
 			return a.printer.Launch(responseDocument(raw), fmt.Sprintf("Checkout URL: %s", url), func() { a.openURL(url) })

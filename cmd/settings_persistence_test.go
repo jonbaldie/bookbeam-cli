@@ -55,9 +55,7 @@ func TestOverridesAreNeverPersisted(t *testing.T) {
 			"{\n  \"host\": \"https://stored.example\"\n}"},
 		{"env token on logout", map[string]string{"BOOKBEAM_TOKEN": "envtok"}, []string{"auth", "logout"},
 			"{\n  \"host\": \"https://stored.example\"\n}"},
-		{"flag host on login", nil, []string{"--host", "https://flag.example", "auth", "login", "--token", "newtok"},
-			"{\n  \"host\": \"https://stored.example\",\n  \"token\": \"newtok\"\n}"},
-		{"env host on login", map[string]string{"BOOKBEAM_HOST": "https://env.example"}, []string{"auth", "login", "--token", "newtok"},
+		{"same host on login", nil, []string{"--host", "https://stored.example/", "auth", "login", "--token", "newtok"},
 			"{\n  \"host\": \"https://stored.example\",\n  \"token\": \"newtok\"\n}"},
 	}
 	for _, tc := range cases {
@@ -155,3 +153,24 @@ func TestLoginFailsWhenPersistenceFails(t *testing.T) {
 	}
 }
 
+func TestLoginRejectsDifferentHost(t *testing.T) {
+	for _, flag := range []bool{false, true} {
+		dir := t.TempDir()
+		testSettingsIn(t, dir, "https://saved.example", "original")
+		env := map[string]string{config.ConfigDirEnv: dir}
+		args := []string{"auth", "login", "--token", "new", "--quiet"}
+		if flag {
+			args = append(args, "--host", "https://other.example")
+		} else {
+			env[config.HostEnv] = "https://other.example"
+		}
+		root := newRootCmd(arbEnv(env), os.UserHomeDir)
+		root.SetArgs(args)
+		if err := root.Execute(); err == nil || !strings.Contains(err.Error(), "host") {
+			t.Errorf("expected host error, got %v", err)
+		}
+		if cfg := arbSavedConfig(t, dir); cfg.Token != "original" || cfg.Host != "https://saved.example" {
+			t.Error("stored configuration changed")
+		}
+	}
+}

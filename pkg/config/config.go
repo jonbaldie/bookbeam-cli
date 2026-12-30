@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -105,11 +106,27 @@ func (s *Settings) rawHost() (string, string) {
 	}
 }
 
+func IsLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.IsLoopback()
+}
+
+func AllowsTransport(u *url.URL) bool {
+	return u.Scheme == "https" || (u.Scheme == "http" && IsLoopbackHost(u.Hostname()))
+}
+
+func hasWebScheme(raw string) bool {
+	lower := strings.ToLower(raw)
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
+}
+
 // canonicalHost checks that raw is an http or https base URL and returns it
 // with a lower-case scheme and no trailing slashes.
 func canonicalHost(raw string) (string, error) {
-	lower := strings.ToLower(raw)
-	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+	if !hasWebScheme(raw) {
 		return "", errors.New("must start with http:// or https://")
 	}
 	u, err := url.Parse(raw)
@@ -119,6 +136,8 @@ func canonicalHost(raw string) (string, error) {
 	switch {
 	case u.Hostname() == "":
 		return "", errors.New("missing host name")
+	case !AllowsTransport(u):
+		return "", errors.New("HTTPS is required outside loopback")
 	case u.User != nil:
 		return "", errors.New("unexpected credentials")
 	case u.ForceQuery || u.RawQuery != "" || u.Fragment != "":
@@ -135,15 +154,34 @@ func (s *Settings) Host() string {
 	return s.host
 }
 
+func (s *Settings) CheckLoginHost() error {
+	storedHost, err := canonicalHost(s.stored.Host)
+	if err != nil || storedHost != s.host {
+		return fmt.Errorf("API host differs from saved host; set the host in %s before logging in", s.path)
+	}
+	return nil
+}
+
 // Token is the effective API token.
 func (s *Settings) Token() string {
-	return apply(apply(s.stored.Token, s.env.Token), s.flags.Token)
+	if token := apply(s.env.Token, s.flags.Token); token != "" {
+		return token
+	}
+	if s.CheckLoginHost() != nil {
+		return ""
+	}
+	return s.stored.Token
 }
 
 // StoreToken replaces the stored token and saves the config-file layer; an
 // empty token clears it. Every other stored field keeps its on-disk value.
 // It is all-or-nothing: on error, neither Token nor config.json has changed.
 func (s *Settings) StoreToken(token string) error {
+	if token != "" {
+		if err := s.CheckLoginHost(); err != nil {
+			return err
+		}
+	}
 	candidate := s.stored
 	candidate.Token = token
 	if err := save(&candidate, s.path); err != nil {

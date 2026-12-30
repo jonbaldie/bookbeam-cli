@@ -196,30 +196,14 @@ func createCSVTemp(dest string) (*os.File, error) {
 	if err == nil && !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("destination is not a regular file")
 	}
-	mode := os.FileMode(0644)
+	mode := os.FileMode(0600)
 	if info != nil {
-		mode = info.Mode().Perm()
+		mode &= info.Mode().Perm()
 	}
 	var nonce [16]byte
 	if _, err := rand.Read(nonce[:]); err != nil {
 		return nil, err
 	}
 	name := filepath.Join(filepath.Dir(dest), fmt.Sprintf(".bookbeam-csv-%x", nonce))
-	file, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
-	if err != nil {
-		return nil, err
-	}
-	if info == nil {
-		return file, nil
-	}
-	return preserveCSVMode(file, mode)
-}
-
-func preserveCSVMode(file *os.File, mode os.FileMode) (*os.File, error) {
-	if err := file.Chmod(mode); err != nil {
-		file.Close()
-		os.Remove(file.Name())
-		return nil, err
-	}
-	return file, nil
+	return os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 }

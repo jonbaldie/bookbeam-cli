@@ -1,6 +1,6 @@
 # Checked user flows
 
-These diagrams were generated with the statechart skill from the refreshed models at source commit `14b3363`. TLC 2.19 exhausts each finite graph. The diagrams combine states with the same user-visible meaning and hide terminal stuttering. They retain each state on the selected counterexample paths.
+These diagrams were generated with the statechart skill from the models, with download publication refreshed at `5edbbd1`. TLC 2.19 exhausts each finite graph. The diagrams combine states with the same user-visible meaning and hide terminal stuttering. They retain each state on the selected counterexample paths.
 
 ## Device login
 
@@ -130,7 +130,7 @@ Regenerate with `/statechart` using `models/mutations/DeleteGate.tla`, configura
 
 ## Download publication
 
-FailurePreservesDestination and PublicationAfterClose hold. Book downloads and CSV exports write temporary files and rename only after successful transfer and close. CSV exports also check cancellation before rename. Existing files survive failure. Stdout streams bytes directly, reports short writes as errors, and cannot roll back emitted bytes.
+FailurePreservesDestination and PublicationAfterClose hold. An implicit download refuses an existing file. Explicit book downloads and CSV exports rename temporary files only after successful transfer and close. CSV exports also check cancellation before rename. Existing files survive failure. Stdout streams bytes directly, reports short writes as errors, and cannot roll back emitted bytes.
 
 ```mermaid
 ---
@@ -148,13 +148,13 @@ stateDiagram-v2
   s8: Complete file published
   s9: CSV streamed
   [*] --> s0
-  s0 --> s1: download book or export CSV to file
+  s0 --> s1: choose book path or export CSV to file or use automatic name
   s0 --> s2: export CSV to stdout
   s1 --> s3: transfer bytes
   s2 --> s3: transfer bytes
   s3 --> s4: close file and check cancellation
   s3 --> s5: finish stream
-  s4 --> s6: return error
+  s4 --> s6: return error or preserve existing name
   s4 --> s8: rename completed file
   s5 --> s9: report stream success
   s5 --> s7: return error

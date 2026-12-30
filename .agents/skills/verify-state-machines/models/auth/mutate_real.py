@@ -8,6 +8,8 @@ if not (root/".bookbeam-formal-copy").is_file() or (root/".git").exists():
 out=Path(sys.argv[2]).resolve()
 out.mkdir(parents=True,exist_ok=True)
 mutations=[
+ ('cross-host-read','pkg/config/config.go','if s.CheckLoginHost() != nil {','if false {','./pkg/config','TestFormalCredentialsHostIsolation'),
+ ('cross-host-save','pkg/config/config.go','if err := s.CheckLoginHost(); err != nil {','if err := s.CheckLoginHost(); false {','./pkg/config','TestFormalCredentialsHostIsolation'),
  ('pending-backoff','cmd/auth.go','case "authorization_pending":\n\t\treturn 0, nil','case "authorization_pending":\n\t\treturn 5, nil','./cmd','TestFormalAuthBackoffCases'),
  ('report-on-save-failure','cmd/auth.go','return fmt.Errorf("failed to save token to config: %w", err)','return nil','./cmd','TestFormalAuthSaveFailureNoReport'),
  ('persist-override','pkg/config/config.go','candidate.Token = token','candidate.Token = apply(apply(token, s.env.Token), s.flags.Token)','./pkg/config','TestFormalCredentialsLayerAndPermissionsCases'),

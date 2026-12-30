@@ -132,6 +132,14 @@
     "kind": "mutant"
   },
   {
+    "model": "HTTP.tla",
+    "config": "HTTP.mutant-5.cfg",
+    "expectation": "fail",
+    "invariant": "BookDeadline",
+    "machine": "S8",
+    "kind": "mutant"
+  },
+  {
     "model": "Download.tla",
     "config": "Download.mutant-3.cfg",
     "expectation": "fail",
@@ -144,6 +152,14 @@
     "config": "Download.mutant-4.cfg",
     "expectation": "fail",
     "invariant": "PublicationAfterClose",
+    "machine": "S10",
+    "kind": "mutant"
+  },
+  {
+    "model": "Download.tla",
+    "config": "Download.mutant-5.cfg",
+    "expectation": "fail",
+    "invariant": "ImplicitNeverReplaces",
     "machine": "S10",
     "kind": "mutant"
   },

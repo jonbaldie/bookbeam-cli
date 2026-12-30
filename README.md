@@ -34,6 +34,12 @@ Go names the installed binary `bookbeam-cli`. Rename it to `bookbeam` (or `bookb
 
 ## Authentication
 
+Saved tokens belong to the API host in `config.json`. To log in to another
+host, use a separate `BOOKBEAM_CONFIG_DIR` and create its `config.json`
+with `{"host":"https://staging.example"}` first. A one-off host override
+cannot use or replace a different host’s saved token. For one command,
+set both `BOOKBEAM_HOST` and `BOOKBEAM_TOKEN` instead.
+
 ### Browser Login (OAuth 2.0 Device Flow)
 
 Run `bookbeam auth login` to authenticate securely via browser without manual token copying:
@@ -124,6 +130,14 @@ bookbeam links update <project-id> <link-id> --title "Updated Chapter"
 bookbeam links delete <project-id> <link-id> [--force]
 ```
 
+### Transfer limits
+
+The CLI accepts up to 16 MiB per buffered API response, 64 MiB per book
+download and 1 GiB per streamed CSV export. Book downloads time out after
+30 minutes. Use `--output` to replace an existing book file explicitly.
+On volumes without hard links, the CLI copies a completed download into a
+new file. A forced termination during that local copy can leave a partial file.
+
 ### Subscriber Records & CSV Export
 
 ```bash
@@ -184,7 +198,8 @@ Every command supports:
 - `--json`: Output raw structured JSON for scripts, jq, and automation.
 - `--quiet, -q`: Suppress informational messages and progress output.
 - `--host`: Override target API host (defaults to `https://bookbeam.app`). The
-  host must start with `http://` or `https://`; a trailing slash is ignored.
+  host must use HTTPS. HTTP is allowed only for localhost and loopback IP
+  addresses. A trailing slash is ignored.
 - `--token`: Override API authentication token for single commands.
 
 ## Environment Variables

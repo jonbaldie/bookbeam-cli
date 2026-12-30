@@ -1,6 +1,6 @@
 module github.com/jonbaldie/bookbeam-cli
 
-go 1.26.3
+go 1.26.12
 
 require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect

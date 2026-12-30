@@ -1,6 +1,6 @@
 # State-machine coverage
 
-Reviewed source commit `14b3363649eb5f7889310bfc52979fee6c015176`. Exact file hashes are in [source.json](source.json). Each model directory contains its source map, finite bounds, configuration manifest, and real-code replay tests.
+Reviewed source commit `5edbbd132c6d556befb97612c1060c87ae5ef3e4`. Exact file hashes are in [source.json](source.json). Each model directory contains its source map, finite bounds, configuration manifest, and real-code replay tests.
 
 | Inventory | Model | Covered source and functions |
 |---|---|---|

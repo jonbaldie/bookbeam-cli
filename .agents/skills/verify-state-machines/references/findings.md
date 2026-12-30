@@ -5,7 +5,6 @@ These stronger properties fail on the reviewed source. The replay tests pass by 
 | Property | Shortest model path and consequence | Code evidence and classification |
 |---|---|---|
 | NoRequestAfterExpiry | Steps 0-7. Check deadline, wait, poll, receive pending, check deadline, wait past expiry, poll again. | `TestFormalAuthFindingPollAfterExpiry` follows the sequence with an actual HTTP server. A request can begin after expiry. |
-| LoginHasToken | Steps 0-7. Poll, accept an empty decoded token, save it, report login. | `TestFormalAuthFindingEmptyTokenLogin` executes the login handler with a successful `{}` token response. The JSON result says logged in while the saved token is empty. |
 | LogoutClearsEffectiveToken | Steps 0-8. Start with an invocation override, clear the stored token, save. The override remains effective. | `TestFormalCredentialsFindingLogoutOverride`. Documented precedence policy, rather than a claim of incorrect logout implementation. |
 | ClientMatchesSettings | Steps 0-8. Initialize a client, replace the stored token, save. The client keeps its original snapshot. | `TestFormalAuthReadinessAndClientSnapshot`. Relevant when reusing the app in-process. Ordinary one-command execution exits. |
 | PreserveConcurrentEdit | Steps 0-4. Read a missing field, another writer edits it, merge the snapshot, PUT the old value. | `TestFormalStaleLinkOverwriteReplay` and `TestFormalStaleNewsletterOverwriteReplay` use actual handlers and observe stale request values. Overwrite assumes server acceptance of unversioned last-write-wins PUT. |
@@ -18,6 +17,8 @@ The selected [flow diagrams](flows.md) retain the counterexample states and mark
 The source maps explain abstraction boundaries. Reproduce new counterexamples with the actual functions before calling them code findings. Keep server assumptions attached to any claim about remote data.
 
 ## Fixed in the refreshed source
+
+LoginHasToken now holds. TestFormalAuthRejectsEmptyTokenLogin confirms that an empty token response cannot change stored credentials or report login.
 
 The original snapshot at `068bec0` had two additional counterexamples. They are passing baseline properties at `14b3363`, with separate broken-model sensitivity checks.
 

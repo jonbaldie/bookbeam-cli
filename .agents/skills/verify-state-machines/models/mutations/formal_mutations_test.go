@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/jonbaldie/bookbeam-cli/pkg/client"
+	"github.com/jonbaldie/bookbeam-cli/pkg/config"
 	"github.com/jonbaldie/bookbeam-cli/pkg/output"
 	"github.com/spf13/cobra"
 )
@@ -330,7 +331,11 @@ func TestFormalProjectionGeneratedInputs(t *testing.T) {
 					}))
 					var out bytes.Buffer
 					opened := 0
-					a := &app{apiCli: client.New(server.URL, ""), printer: &output.Printer{Out: &out}, openURL: func(string) { opened++ }}
+					settings, err := config.Resolve(t.TempDir(), func(string) string { return "" }, config.Overrides{Host: server.URL})
+					if err != nil {
+						t.Fatal(err)
+					}
+					a := &app{settings: settings, apiCli: client.New(server.URL, ""), printer: &output.Printer{Out: &out}, openURL: func(string) { opened++ }}
 					c := billingStatusCmd(a)
 					if err := formalMutationRun(c, nil); err != nil {
 						t.Fatal(err)
@@ -339,7 +344,7 @@ func TestFormalProjectionGeneratedInputs(t *testing.T) {
 						t.Fatalf("billing access derived from subscription instead of has_access: %q", out.String())
 					}
 					checkout := billingCheckoutCmd(a)
-					err := formalMutationRun(checkout, nil)
+					err = formalMutationRun(checkout, nil)
 					if offerURL == "" || offerURL == "absent" {
 						if err == nil || opened != 0 {
 							t.Fatal("missing checkout URL accepted")

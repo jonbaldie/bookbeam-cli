@@ -14,10 +14,40 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/jonbaldie/bookbeam-cli/internal/credentials"
 )
 
 const DefaultRequestTimeout = 30 * time.Second
 const DefaultTransferTimeout = 24 * time.Hour
+
+var ErrResponseTooLarge = errors.New("response too large")
+
+func readResponse(resp *http.Response) ([]byte, error) {
+	const limit = 16 << 20
+	if resp.ContentLength > limit {
+		return nil, ErrResponseTooLarge
+	}
+	var data bytes.Buffer
+	if _, err := CopyBounded(&data, resp.Body, limit); err != nil {
+		return nil, err
+	}
+	return data.Bytes(), nil
+}
+
+func CopyBounded(dst io.Writer, src io.Reader, limit int64) (int64, error) {
+	n, err := io.Copy(dst, io.LimitReader(src, limit))
+	if err != nil || n < limit {
+		return n, err
+	}
+	if _, err = io.CopyN(io.Discard, src, 1); err == io.EOF {
+		return n, nil
+	}
+	if err != nil {
+		return n, err
+	}
+	return n, ErrResponseTooLarge
+}
 
 type Client struct {
 	BaseURL         string
@@ -112,13 +142,16 @@ func (c *Client) RequestWithContext(ctx context.Context, method, path string, bo
 
 	if resp.StatusCode >= 400 {
 		defer resp.Body.Close()
-		respBytes, err := io.ReadAll(resp.Body)
+		respBytes, err := readResponse(resp)
 		if err != nil {
 			return nil, err
 		}
 
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		_ = json.Unmarshal(respBytes, apiErr)
+		apiErr.Message = credentials.RedactError(apiErr.Message, c.Token)
+		apiErr.ErrorType = credentials.RedactError(apiErr.ErrorType, c.Token)
+		apiErr.ErrorDescription = credentials.RedactError(apiErr.ErrorDescription, c.Token)
 		return nil, apiErr
 	}
 
@@ -142,7 +175,7 @@ func (c *Client) GetWithContext(ctx context.Context, path string, query url.Valu
 		return nil, err
 	}
 	defer resp.Body.Close()
-	return io.ReadAll(resp.Body)
+	return readResponse(resp)
 }
 
 type TransferResponse struct {
@@ -162,7 +195,10 @@ func StreamGet(c *Client, ctx context.Context, path string, dst io.Writer) (Tran
 	}
 	defer resp.Body.Close()
 	metadata := TransferResponse{StatusCode: resp.StatusCode, Header: resp.Header.Clone()}
-	n, err := io.Copy(dst, resp.Body)
+	if resp.ContentLength > 1<<30 {
+		return metadata, 0, ErrResponseTooLarge
+	}
+	n, err := CopyBounded(dst, resp.Body, 1<<30)
 	return metadata, n, err
 }
 
@@ -205,7 +241,7 @@ func (c *Client) sendJSON(ctx context.Context, method, path string, payload any)
 		return nil, err
 	}
 	defer resp.Body.Close()
-	return io.ReadAll(resp.Body)
+	return readResponse(resp)
 }
 
 func (c *Client) Delete(path string) ([]byte, error) {
@@ -222,7 +258,7 @@ func (c *Client) DeleteWithContext(ctx context.Context, path string) ([]byte, er
 		return nil, err
 	}
 	defer resp.Body.Close()
-	return io.ReadAll(resp.Body)
+	return readResponse(resp)
 }
 
 func (c *Client) PostMultipart(path string, fields map[string]string, fileFieldName, filePath string) ([]byte, error) {
@@ -264,7 +300,7 @@ func (c *Client) postMultipartWithProgress(ctx context.Context, path string, fie
 			return nil, err
 		}
 		defer resp.Body.Close()
-		return io.ReadAll(resp.Body)
+		return readResponse(resp)
 	}
 	if progress == nil {
 		return send()

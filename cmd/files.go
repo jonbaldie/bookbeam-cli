@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"mime"
@@ -203,6 +204,8 @@ func (p *uploadProgress) stop() {
 	}
 }
 
+const maxBookBytes = 64 << 20
+
 func filesDownloadCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "download <project-id> <file-id>",
@@ -215,17 +218,26 @@ func filesDownloadCmd(a *app) *cobra.Command {
 			}
 			outputFlag, _ := cmd.Flags().GetString("output")
 
-			resp, err := a.apiCli.RequestWithContext(cmd.Context(), http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/files/%d/download", projectID, fileID), nil, "")
+			timeout := a.apiCli.TransferTimeout
+			if timeout <= 0 || timeout > 30*time.Minute {
+				timeout = 30 * time.Minute
+			}
+			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
+			defer cancel()
+			resp, err := a.apiCli.RequestWithContext(ctx, http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/files/%d/download", projectID, fileID), nil, "")
 			if err != nil {
 				return err
 			}
 			defer resp.Body.Close()
+			if resp.ContentLength > maxBookBytes {
+				return fmt.Errorf("%w (book limit %d MiB)", client.ErrResponseTooLarge, maxBookBytes>>20)
+			}
 
 			destPath := resolveDownloadDestination(outputFlag, resp.Header.Get("Content-Disposition"), projectID, fileID)
 
 			a.printer.Info(fmt.Sprintf("Downloading file to %s...", destPath))
 
-			n, err := saveDownload(destPath, resp.Body)
+			n, err := saveDownload(destPath, resp.Body, outputFlag != "")
 			if err != nil {
 				return err
 			}
@@ -234,14 +246,12 @@ func filesDownloadCmd(a *app) *cobra.Command {
 			return a.printer.Success(result, fmt.Sprintf("✓ Download complete (%d bytes written to %s).", n, destPath))
 		},
 	}
-	cmd.Flags().StringP("output", "o", "", "Destination file path")
+	cmd.Flags().StringP("output", "o", "", "Destination file path (replaces an existing file)")
 	return cmd
 }
 
-// saveDownload stages beside the destination so a failed or interrupted copy
-// never changes the final path. A process killed before cleanup may leave a
-// hidden temporary file, but never a partial book under the destination name.
-func saveDownload(destPath string, body io.Reader) (int64, error) {
+// Stage the entire response before publishing the book beside it.
+func saveDownload(destPath string, body io.Reader, replace bool) (int64, error) {
 	file, err := os.CreateTemp(filepath.Dir(destPath), ".bookbeam-download-*")
 	if err != nil {
 		return 0, fmt.Errorf("failed to create destination file: %w", err)
@@ -249,17 +259,49 @@ func saveDownload(destPath string, body io.Reader) (int64, error) {
 	defer os.Remove(file.Name())
 	defer file.Close()
 
-	n, err := io.Copy(file, body)
+	n, err := client.CopyBounded(file, body, maxBookBytes)
 	if err != nil {
 		return 0, fmt.Errorf("failed to write file contents: %w", err)
 	}
 	if err := file.Close(); err != nil {
 		return 0, fmt.Errorf("failed to close downloaded file: %w", err)
 	}
-	if err := os.Rename(file.Name(), destPath); err != nil {
+	if replace {
+		err = os.Rename(file.Name(), destPath)
+	} else {
+		err = publishNewDownload(file.Name(), destPath, os.Link)
+	}
+	if err != nil {
+		if !replace && os.IsExist(err) {
+			return 0, fmt.Errorf("destination exists, use --output to replace it: %w", err)
+		}
 		return 0, fmt.Errorf("failed to save downloaded file: %w", err)
 	}
 	return n, nil
+}
+
+func publishNewDownload(source, dest string, link func(string, string) error) error {
+	if err := link(source, dest); err == nil || os.IsExist(err) {
+		return err
+	}
+	// Some volumes cannot hard-link. Keep the no-replace guarantee even there.
+	src, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	dst, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(dst, src)
+	if closeErr := dst.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(dest)
+	}
+	return err
 }
 
 func resolveDownloadDestination(outputFlag, dispositionHeader string, projectID, fileID int) string {

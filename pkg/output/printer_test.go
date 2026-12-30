@@ -360,3 +360,42 @@ func TestProceedAsksPeopleButTrustsForceAndScripts(t *testing.T) {
 		})
 	}
 }
+
+func TestHumanOutputKeepsFieldsOnOneLine(t *testing.T) {
+	const raw = "Café\t\r\n\x1b\u009b\u2028文"
+	var buf bytes.Buffer
+	p := &Printer{Out: &buf, In: strings.NewReader("yes\n")}
+	if err := p.Display(View{Headers: []string{"Name"}, Rows: [][]string{{raw}}, Title: raw, Footer: "\nPage 1"}); err != nil {
+		t.Fatal(err)
+	}
+	if !p.Proceed(false, raw) {
+		t.Fatal("expected confirmation")
+	}
+	if got := buf.String(); got != "Café 文\nName\nCafé 文\n\nPage 1\nCafé 文 (y/N): " {
+		t.Errorf("unexpected terminal layout %q", got)
+	}
+	buf.Reset()
+	p.JSON = true
+	if err := p.Success(raw, ""); err != nil {
+		t.Fatal(err)
+	}
+	var decoded string
+	if err := json.Unmarshal(buf.Bytes(), &decoded); err != nil || decoded != raw {
+		t.Errorf("JSON value changed: %q, %v", decoded, err)
+	}
+}
+
+func TestCredentialVariantsAreMasked(t *testing.T) {
+	data := map[string]any{"token_id": 42, "token_type": "Bearer"}
+	for _, key := range []string{"access_token", "refreshToken", "client_secret", "apiToken", "API-Key", "app_password", "authorization"} {
+		data[key] = "fixture"
+	}
+	var buf bytes.Buffer
+	p := Printer{Out: &buf, JSON: true}
+	if err := p.Success([]any{data}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "fixture") || strings.Count(buf.String(), "********") != 7 || !strings.Contains(buf.String(), `"token_id": 42`) || !strings.Contains(buf.String(), `"token_type": "Bearer"`) {
+		t.Errorf("credential or metadata mismatch: %s", buf.String())
+	}
+}

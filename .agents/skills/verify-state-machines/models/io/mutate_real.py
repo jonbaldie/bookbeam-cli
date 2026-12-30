@@ -7,7 +7,10 @@ if not (r/".bookbeam-formal-copy").is_file() or (r/".git").exists():
 out=Path(sys.argv[2]).resolve()
 out.mkdir(parents=True,exist_ok=True)
 results=[]
-cases=[('download-truncates','cmd/files.go','os.CreateTemp(filepath.Dir(destPath), ".bookbeam-download-*")','os.Create(destPath)','./cmd','TestFormalDownloadFailurePreservesDestination'),('transfer-no-timeout','pkg/client/client.go','context.WithTimeout(ctx, c.TransferTimeout)','context.WithCancel(ctx)','./pkg/client','TestFormalTransferDeadlineAndCancelledRequest'),('csv-cancel-publishes','cmd/downloaders.go','if err := ctx.Err(); err != nil {\n\t\treturn 0, err\n\t}','if false {\n\t\treturn 0, context.Canceled\n\t}','./cmd','TestFormalCSVSuccessfulPublicationAndCancellation')]
+cases=[
+ ('implicit-overwrite','cmd/files.go','publishNewDownload(file.Name(), destPath, os.Link)','os.Rename(file.Name(), destPath)','./cmd','TestDownloadRequiresExplicitReplacement'),
+ ('book-no-deadline','cmd/files.go','context.WithTimeout(cmd.Context(), timeout)','context.WithCancel(cmd.Context())','./cmd','TestBookDownloadHasDeadline'),
+ ('download-truncates','cmd/files.go','os.CreateTemp(filepath.Dir(destPath), ".bookbeam-download-*")','os.Create(destPath)','./cmd','TestFormalDownloadFailurePreservesDestination'),('transfer-no-timeout','pkg/client/client.go','context.WithTimeout(ctx, c.TransferTimeout)','context.WithCancel(ctx)','./pkg/client','TestFormalTransferDeadlineAndCancelledRequest'),('csv-cancel-publishes','cmd/downloaders.go','if err := ctx.Err(); err != nil {\n\t\treturn 0, err\n\t}','if false {\n\t\treturn 0, context.Canceled\n\t}','./cmd','TestFormalCSVSuccessfulPublicationAndCancellation')]
 for name,file,old,new,pkg,test in cases:
  p=r/file;s=p.read_text();assert s.count(old)==1,(name,s.count(old));p.write_text(s.replace(old,new))
  try:

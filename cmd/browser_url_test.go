@@ -94,6 +94,12 @@ func TestSecurityDeviceLoginRejectsUnsafeVerificationURL(t *testing.T) {
 				s.codeBody = fmt.Sprintf(`{"device_code":"dev-1","user_code":"ABCD-EFGH","verification_uri_complete":%q,"expires_in":600,"interval":1}`, tc.uri(h.baseURL))
 				s.handler(t)(w, r)
 			}, false)
+			if strings.HasPrefix(tc.overrideHost, "http://") {
+				if err := validateDeviceVerificationURL(tc.uri(h.baseURL), tc.overrideHost); err == nil {
+					t.Fatal("accepted insecure verification URL")
+				}
+				return
+			}
 			if tc.overrideHost != "" {
 				h.a.settings = testSettingsIn(t, h.configDir, tc.overrideHost, "prior-token")
 			}
@@ -232,6 +238,7 @@ func TestSecurityDeviceVerificationURLCases(t *testing.T) {
 		url     string
 		apiHost string
 	}{
+		{"loopback scheme downgrade", "http://localhost:443/oauth/device", "https://localhost"},
 		{"ftp on loopback", "ftp://localhost/oauth/device", "http://localhost"},
 		{"http default 80 vs explicit 443", "http://localhost:443/oauth/device", "http://localhost"},
 		{"https default 443 vs explicit 80", "https://bookbeam.app:80/oauth/device", "https://bookbeam.app"},
@@ -267,6 +274,9 @@ func TestSecurityBillingCheckoutAllowsValidURLs(t *testing.T) {
 			h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
 				arbWriteJSON(w, 200, fmt.Sprintf(`{"active_offer":{"checkout_url":%q}}`, rawURL))
 			}, false)
+			if !strings.Contains(rawURL, "lemonsqueezy.com") {
+				h.a.settings = testSettings(t, strings.TrimSuffix(rawURL, "/checkout/123"), "fixture")
+			}
 			if err := arbRun(t, billingCheckoutCmd(h.a)); err != nil {
 				t.Fatalf("billingCheckoutCmd(%q) failed: %v", rawURL, err)
 			}
@@ -287,9 +297,18 @@ func TestSecurityBillingCheckoutAllowsValidURLs(t *testing.T) {
 	}
 	for _, rawURL := range extraInvalid {
 		t.Run("invalid/"+rawURL, func(t *testing.T) {
-			if err := validateCheckoutURL(rawURL); err == nil {
+			if err := validateCheckoutURL(rawURL, "https://bookbeam.app"); err == nil {
 				t.Errorf("validateCheckoutURL(%q) = nil, want error", rawURL)
 			}
 		})
+	}
+}
+
+func TestCheckoutRejectsUnrelatedLocalService(t *testing.T) {
+	h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
+		arbWriteJSON(w, 200, `{"active_offer":{"checkout_url":"http://localhost:8123/checkout"}}`)
+	}, false)
+	if err := arbRun(t, billingCheckoutCmd(h.a)); err == nil || len(h.opened) != 0 {
+		t.Errorf("unexpected checkout launch, err=%v", err)
 	}
 }
