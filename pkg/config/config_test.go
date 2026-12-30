@@ -398,6 +398,11 @@ func TestResolveHost(t *testing.T) {
 		wantErr string
 	}{
 		{"default", "", "", "", "https://bookbeam.app", ""},
+		{"remote flag", "", "", "http://example.com", "", `invalid --host "http://example.com": HTTPS is required outside loopback`},
+		{"remote env", "", "http://localhost.example.com", "", "", `invalid BOOKBEAM_HOST "http://localhost.example.com": HTTPS is required outside loopback`},
+		{"remote file", `{"host":"http://192.0.2.1"}`, "", "", "", `invalid host "http://192.0.2.1" in `},
+		{"local IPv6", "", "", "http://[::1]:8000", "http://[::1]:8000", ""},
+		{"localhost", "", "", "http://localhost:8000", "http://localhost:8000", ""},
 		{"trailing slashes trimmed", "", "", "https://beam.example.com///", "https://beam.example.com", ""},
 		{"http with port and path", "", "http://127.0.0.1:18787/api/", "", "http://127.0.0.1:18787/api", ""},
 		{"upper-case scheme", "", "", "HTTPS://beam.example.com/", "https://beam.example.com", ""},
