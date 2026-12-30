@@ -141,14 +141,20 @@ func (p *Printer) footer(text string) {
 	if strings.HasPrefix(text, "\n") {
 		p.Info("")
 	}
-	p.Info(text)
+	p.Info(strings.TrimPrefix(text, "\n"))
 }
 
 func TerminalText(text string) string {
+	space := false
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			if unicode.IsSpace(r) && !space {
+				space = true
+				return ' '
+			}
 			return -1
 		}
+		space = false
 		return r
 	}, text)
 }

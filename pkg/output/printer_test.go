@@ -371,7 +371,7 @@ func TestHumanOutputKeepsFieldsOnOneLine(t *testing.T) {
 	if !p.Proceed(false, raw) {
 		t.Fatal("expected confirmation")
 	}
-	if got := buf.String(); got != "Café文\nName\nCafé文\n\nPage 1\nCafé文 (y/N): " {
+	if got := buf.String(); got != "Café 文\nName\nCafé 文\n\nPage 1\nCafé 文 (y/N): " {
 		t.Errorf("unexpected terminal layout %q", got)
 	}
 	buf.Reset()

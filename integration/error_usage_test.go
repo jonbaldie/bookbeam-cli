@@ -60,7 +60,14 @@ func TestAPIErrorsCannotAddTerminalRows(t *testing.T) {
 	}))
 	defer server.Close()
 	out, err := runCLI(t, server, "", "projects", "list")
-	if err == nil || !strings.Contains(out, "linenext") || strings.Contains(out, "\x1b") {
+	if err == nil || !strings.Contains(out, "line next") || strings.Contains(out, "\x1b") {
 		t.Fatalf("unsafe error %q, %v", out, err)
+	}
+}
+
+func TestSuggestionsRemainReadable(t *testing.T) {
+	out, err := runCLIWithHome(t, t.TempDir(), "projcts")
+	if err == nil || !strings.Contains(strings.Join(strings.Fields(out), " "), "Did you mean this? projects") {
+		t.Fatalf("suggestion = %q, %v", out, err)
 	}
 }
