@@ -50,23 +50,25 @@ func validateDeviceVerificationURL(rawURL, apiHost string) error {
 	if err != nil {
 		return fmt.Errorf("invalid verification URL: %w", err)
 	}
-	apiURL, err := url.Parse(apiHost)
-	if err != nil || apiURL.Hostname() == "" {
-		return fmt.Errorf("invalid API host %q", apiHost)
-	}
-	if !strings.EqualFold(u.Hostname(), apiURL.Hostname()) || effectivePort(u) != effectivePort(apiURL) {
-		return fmt.Errorf("invalid verification URL: host %q does not match API host %q", u.Host, apiURL.Host)
+	if !matchesOrigin(u, apiHost) {
+		return errors.New("invalid verification URL: origin does not match API host")
 	}
 	return nil
 }
 
-func validateCheckoutURL(rawURL string) error {
+func matchesOrigin(u *url.URL, apiHost string) bool {
+	apiURL, err := url.Parse(apiHost)
+	return err == nil && u.Scheme == apiURL.Scheme &&
+		strings.EqualFold(u.Hostname(), apiURL.Hostname()) && effectivePort(u) == effectivePort(apiURL)
+}
+
+func validateCheckoutURL(rawURL, apiHost string) error {
 	u, err := parseBrowserURL(rawURL)
 	if err != nil {
 		return fmt.Errorf("invalid checkout URL: %w", err)
 	}
 	host := strings.ToLower(u.Hostname())
-	if !isLoopbackHost(host) && !isLemonSqueezyHost(host) {
+	if !isLemonSqueezyHost(host) && !(isLoopbackHost(host) && matchesOrigin(u, apiHost)) {
 		return fmt.Errorf("invalid checkout URL: host %q is not allowed", u.Hostname())
 	}
 	return nil

@@ -268,6 +268,9 @@ func TestSecurityBillingCheckoutAllowsValidURLs(t *testing.T) {
 			h := arbNewHarness(t, func(w http.ResponseWriter, r *http.Request) {
 				arbWriteJSON(w, 200, fmt.Sprintf(`{"active_offer":{"checkout_url":%q}}`, rawURL))
 			}, false)
+			if !strings.Contains(rawURL, "lemonsqueezy.com") {
+				h.a.settings = testSettings(t, strings.TrimSuffix(rawURL, "/checkout/123"), "fixture")
+			}
 			if err := arbRun(t, billingCheckoutCmd(h.a)); err != nil {
 				t.Fatalf("billingCheckoutCmd(%q) failed: %v", rawURL, err)
 			}
@@ -288,7 +291,7 @@ func TestSecurityBillingCheckoutAllowsValidURLs(t *testing.T) {
 	}
 	for _, rawURL := range extraInvalid {
 		t.Run("invalid/"+rawURL, func(t *testing.T) {
-			if err := validateCheckoutURL(rawURL); err == nil {
+			if err := validateCheckoutURL(rawURL, "https://bookbeam.app"); err == nil {
 				t.Errorf("validateCheckoutURL(%q) = nil, want error", rawURL)
 			}
 		})
