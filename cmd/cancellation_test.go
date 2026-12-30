@@ -49,6 +49,11 @@ func TestCancelledDeviceWaitDoesNotPollOrSaveToken(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	root := NewRootCmd()
+	dir := os.Getenv(config.ConfigDirEnv)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	testSettingsIn(t, dir, server.URL, "")
 	root.SetArgs([]string{"--host", server.URL, "auth", "login"})
 	result := make(chan error, 1)
 	go func() { result <- root.ExecuteContext(ctx) }()

@@ -54,6 +54,9 @@ func loginCmd(a *app) *cobra.Command {
 		Short:       "Authenticate with BookBeam via browser or direct token",
 		Annotations: map[string]string{publicCommand: "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := a.settings.CheckLoginHost(); err != nil {
+				return err
+			}
 			directToken, _ := cmd.Flags().GetString("token")
 			if directToken != "" {
 				if err := saveToken(a, directToken); err != nil {

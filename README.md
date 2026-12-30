@@ -34,6 +34,12 @@ Go names the installed binary `bookbeam-cli`. Rename it to `bookbeam` (or `bookb
 
 ## Authentication
 
+Saved tokens belong to the API host in `config.json`. To log in to another
+host, use a separate `BOOKBEAM_CONFIG_DIR` and create its `config.json`
+with `{"host":"https://staging.example"}` first. A one-off host override
+cannot use or replace a different host’s saved token. For one command,
+set both `BOOKBEAM_HOST` and `BOOKBEAM_TOKEN` instead.
+
 ### Browser Login (OAuth 2.0 Device Flow)
 
 Run `bookbeam auth login` to authenticate securely via browser without manual token copying:

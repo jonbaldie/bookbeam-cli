@@ -230,12 +230,14 @@ func TestStoreTokenEnforcesPrivatePermissionsOnExistingFile(t *testing.T) {
 
 func TestStoreTokenReportsDirectoryCreationFailure(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "blocker")
+	s, err := Resolve(filepath.Join(blocker, "sub"), envOf(nil), Overrides{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(blocker, []byte("x"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s := &Settings{path: filepath.Join(blocker, "sub", "config.json")}
-
-	err := s.StoreToken("t")
+	err = s.StoreToken("t")
 	var pathErr *fs.PathError
 	if !errors.As(err, &pathErr) || pathErr.Op != "mkdir" {
 		t.Fatalf("expected mkdir path error, got %v", err)

@@ -146,15 +146,34 @@ func (s *Settings) Host() string {
 	return s.host
 }
 
+func (s *Settings) CheckLoginHost() error {
+	storedHost, err := canonicalHost(s.stored.Host)
+	if err != nil || storedHost != s.host {
+		return errors.New("API host differs from saved host; set the host in config.json before logging in")
+	}
+	return nil
+}
+
 // Token is the effective API token.
 func (s *Settings) Token() string {
-	return apply(apply(s.stored.Token, s.env.Token), s.flags.Token)
+	if token := apply(s.env.Token, s.flags.Token); token != "" {
+		return token
+	}
+	if s.CheckLoginHost() != nil {
+		return ""
+	}
+	return s.stored.Token
 }
 
 // StoreToken replaces the stored token and saves the config-file layer; an
 // empty token clears it. Every other stored field keeps its on-disk value.
 // It is all-or-nothing: on error, neither Token nor config.json has changed.
 func (s *Settings) StoreToken(token string) error {
+	if token != "" {
+		if err := s.CheckLoginHost(); err != nil {
+			return err
+		}
+	}
 	candidate := s.stored
 	candidate.Token = token
 	if err := save(&candidate, s.path); err != nil {
