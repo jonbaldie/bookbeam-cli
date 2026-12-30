@@ -121,7 +121,7 @@ func billingCheckoutCmd(a *app) *cobra.Command {
 
 			var b BillingStatusResponse
 			if err := json.Unmarshal(raw, &b); err != nil || b.ActiveOffer == nil || b.ActiveOffer.CheckoutURL == "" {
-				return fmt.Errorf("checkout unavailable: %s", string(raw))
+				return fmt.Errorf("checkout unavailable")
 			}
 
 			url := b.ActiveOffer.CheckoutURL

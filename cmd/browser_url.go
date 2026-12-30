@@ -14,7 +14,7 @@ import (
 func parseBrowserURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("malformed URL")
 	}
 	host := u.Hostname()
 	if host == "" {

@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/jonbaldie/bookbeam-cli/internal/credentials"
 )
 
 const DefaultRequestTimeout = 30 * time.Second
@@ -147,6 +149,9 @@ func (c *Client) RequestWithContext(ctx context.Context, method, path string, bo
 
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		_ = json.Unmarshal(respBytes, apiErr)
+		apiErr.Message = credentials.RedactError(apiErr.Message)
+		apiErr.ErrorType = credentials.RedactError(apiErr.ErrorType)
+		apiErr.ErrorDescription = credentials.RedactError(apiErr.ErrorDescription)
 		return nil, apiErr
 	}
 
