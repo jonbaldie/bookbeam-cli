@@ -236,8 +236,8 @@ func TestNtdDownloadersExportWritesCSV(t *testing.T) {
 	}
 	if runtime.GOOS != "windows" {
 		info, _ := os.Stat(dest)
-		if info.Mode().Perm() != 0644 {
-			t.Errorf("file mode %v, want 0644", info.Mode().Perm())
+		if info.Mode().Perm() != 0600 {
+			t.Errorf("file mode %v, want 0600", info.Mode().Perm())
 		}
 	}
 	if want := "✓ Exported 20 bytes to " + dest + "\n"; buf.String() != want {

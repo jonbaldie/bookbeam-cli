@@ -110,3 +110,34 @@ func TestDownloaderExportInterruptedResponsePreservesDestination(t *testing.T) {
 		t.Fatalf("temporary files: %v", files)
 	}
 }
+
+func TestDownloaderExportRestrictsExistingMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX file modes")
+	}
+	for _, mode := range []os.FileMode{0644, 0400} {
+		dest := filepath.Join(t.TempDir(), "readers.csv")
+		if err := os.WriteFile(dest, []byte("old"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dest, mode); err != nil {
+			t.Fatal(err)
+		}
+		ts, _ := ntdServer(t, 200, "Email\n")
+		a, _ := ntdApp(ts.URL, false)
+		cmd := downloadersExportCmd(a)
+		if err := cmd.Flags().Set("output", dest); err != nil {
+			t.Fatal(err)
+		}
+		if err := runCommand(cmd, []string{"1"}); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(dest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != mode&0600 {
+			t.Errorf("replaced %o with %o", mode, got)
+		}
+	}
+}
