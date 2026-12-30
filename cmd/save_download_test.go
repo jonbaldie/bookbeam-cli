@@ -100,3 +100,31 @@ func TestDownloadRequiresExplicitReplacement(t *testing.T) {
 		})
 	}
 }
+
+func TestPublishOnFilesystemWithoutLinks(t *testing.T) {
+	dir := t.TempDir()
+	source, dest := filepath.Join(dir, "staged"), filepath.Join(dir, "book")
+	if err := os.WriteFile(source, []byte("complete"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	unsupported := func(string, string) error { return errors.ErrUnsupported }
+	if err := publishNewDownload(source, dest, unsupported); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(source, []byte("different"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishNewDownload(source, dest, unsupported); !errors.Is(err, os.ErrExist) {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(dest); err != nil || string(got) != "complete" {
+		t.Fatalf("book = %q, %v", got, err)
+	}
+	broken := filepath.Join(dir, "broken")
+	if err := publishNewDownload(dir, broken, unsupported); err == nil {
+		t.Fatal("expected read failure")
+	}
+	if _, err := os.Stat(broken); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("failed copy left a file: %v", err)
+	}
+}

@@ -230,7 +230,7 @@ func filesDownloadCmd(a *app) *cobra.Command {
 			}
 			defer resp.Body.Close()
 			if resp.ContentLength > maxBookBytes {
-				return client.ErrResponseTooLarge
+				return fmt.Errorf("%w (book limit %d MiB)", client.ErrResponseTooLarge, maxBookBytes>>20)
 			}
 
 			destPath := resolveDownloadDestination(outputFlag, resp.Header.Get("Content-Disposition"), projectID, fileID)
@@ -250,9 +250,7 @@ func filesDownloadCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// saveDownload stages beside the destination so a failed or interrupted copy
-// never changes the final path. A process killed before cleanup may leave a
-// hidden temporary file, but never a partial book under the destination name.
+// Stage the entire response before publishing the book beside it.
 func saveDownload(destPath string, body io.Reader, replace bool) (int64, error) {
 	file, err := os.CreateTemp(filepath.Dir(destPath), ".bookbeam-download-*")
 	if err != nil {
@@ -268,17 +266,42 @@ func saveDownload(destPath string, body io.Reader, replace bool) (int64, error) 
 	if err := file.Close(); err != nil {
 		return 0, fmt.Errorf("failed to close downloaded file: %w", err)
 	}
-	publish := os.Link
 	if replace {
-		publish = os.Rename
+		err = os.Rename(file.Name(), destPath)
+	} else {
+		err = publishNewDownload(file.Name(), destPath, os.Link)
 	}
-	if err := publish(file.Name(), destPath); err != nil {
+	if err != nil {
 		if !replace && os.IsExist(err) {
 			return 0, fmt.Errorf("destination exists, use --output to replace it: %w", err)
 		}
 		return 0, fmt.Errorf("failed to save downloaded file: %w", err)
 	}
 	return n, nil
+}
+
+func publishNewDownload(source, dest string, link func(string, string) error) error {
+	if err := link(source, dest); err == nil || os.IsExist(err) {
+		return err
+	}
+	// Some volumes cannot hard-link. Keep the no-replace guarantee even there.
+	src, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	dst, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(dst, src)
+	if closeErr := dst.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(dest)
+	}
+	return err
 }
 
 func resolveDownloadDestination(outputFlag, dispositionHeader string, projectID, fileID int) string {
