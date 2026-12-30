@@ -114,11 +114,19 @@ func IsLoopbackHost(host string) bool {
 	return err == nil && ip.IsLoopback()
 }
 
+func AllowsTransport(u *url.URL) bool {
+	return u.Scheme == "https" || (u.Scheme == "http" && IsLoopbackHost(u.Hostname()))
+}
+
+func hasWebScheme(raw string) bool {
+	lower := strings.ToLower(raw)
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
+}
+
 // canonicalHost checks that raw is an http or https base URL and returns it
 // with a lower-case scheme and no trailing slashes.
 func canonicalHost(raw string) (string, error) {
-	lower := strings.ToLower(raw)
-	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+	if !hasWebScheme(raw) {
 		return "", errors.New("must start with http:// or https://")
 	}
 	u, err := url.Parse(raw)
@@ -128,7 +136,7 @@ func canonicalHost(raw string) (string, error) {
 	switch {
 	case u.Hostname() == "":
 		return "", errors.New("missing host name")
-	case u.Scheme == "http" && !IsLoopbackHost(u.Hostname()):
+	case !AllowsTransport(u):
 		return "", errors.New("HTTPS is required outside loopback")
 	case u.User != nil:
 		return "", errors.New("unexpected credentials")

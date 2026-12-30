@@ -23,7 +23,7 @@ func parseBrowserURL(raw string) (*url.URL, error) {
 	if u.User != nil {
 		return nil, errors.New("userinfo is not allowed")
 	}
-	if u.Scheme != "https" && !(u.Scheme == "http" && config.IsLoopbackHost(host)) {
+	if !config.AllowsTransport(u) {
 		return nil, fmt.Errorf("scheme %q is not allowed for host %q", u.Scheme, host)
 	}
 	return u, nil

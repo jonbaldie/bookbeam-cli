@@ -48,6 +48,26 @@ type authResult struct {
 	Host     string `json:"host"`
 }
 
+func requestDeviceCode(ctx context.Context, a *app) (DeviceCodeResponse, error) {
+	var deviceResp DeviceCodeResponse
+	codePayload := map[string]string{
+		"client_id": "bookbeam-cli",
+	}
+	rawResp, err := a.apiCli.PostWithContext(ctx, "/api/v1/oauth/device/code", codePayload)
+	if err != nil {
+		return deviceResp, fmt.Errorf("failed to request device authorization code: %w", err)
+	}
+
+	if err := json.Unmarshal(rawResp, &deviceResp); err != nil {
+		return deviceResp, fmt.Errorf("invalid server response: %w", err)
+	}
+	if err := validateDeviceVerificationURL(deviceResp.VerificationURIComplete, a.settings.Host()); err != nil {
+		return deviceResp, err
+	}
+
+	return deviceResp, nil
+}
+
 func loginCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "login",
@@ -67,22 +87,10 @@ func loginCmd(a *app) *cobra.Command {
 
 			a.printer.Info(fmt.Sprintf("Initiating device login with %s...", a.settings.Host()))
 
-			codePayload := map[string]string{
-				"client_id": "bookbeam-cli",
-			}
-			rawResp, err := a.apiCli.PostWithContext(cmd.Context(), "/api/v1/oauth/device/code", codePayload)
+			deviceResp, err := requestDeviceCode(cmd.Context(), a)
 			if err != nil {
-				return fmt.Errorf("failed to request device authorization code: %w", err)
-			}
-
-			var deviceResp DeviceCodeResponse
-			if err := json.Unmarshal(rawResp, &deviceResp); err != nil {
-				return fmt.Errorf("invalid server response: %w", err)
-			}
-			if err := validateDeviceVerificationURL(deviceResp.VerificationURIComplete, a.settings.Host()); err != nil {
 				return err
 			}
-
 			a.printer.Info("")
 			a.printer.Info(fmt.Sprintf("! Your one-time verification code is: %s", deviceResp.UserCode))
 			a.printer.Info(fmt.Sprintf("- Open verification page: %s", deviceResp.VerificationURIComplete))
