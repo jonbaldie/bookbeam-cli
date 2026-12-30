@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,5 +63,40 @@ func TestSaveDownloadRenameFailureCleansTemporaryFile(t *testing.T) {
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(entries) != 1 || entries[0].Name() != "book.epub" {
 		t.Fatalf("temporary file leaked: %v, %v", entries, err)
+	}
+}
+
+func TestDownloadRequiresExplicitReplacement(t *testing.T) {
+	for _, name := range []string{"book.epub", "project-1-file-2"} {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile(name, []byte("original"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if name == "book.epub" {
+					w.Header().Set("Content-Disposition", "attachment; filename=book.epub")
+				}
+				_, _ = w.Write([]byte("replacement"))
+			}))
+			defer server.Close()
+			a, _ := ntdApp(server.URL, false)
+			if err := runCommand(filesDownloadCmd(a), []string{"1", "2"}); !errors.Is(err, os.ErrExist) {
+				t.Errorf("expected collision, got %v", err)
+			}
+			if got, err := os.ReadFile(name); err != nil || string(got) != "original" {
+				t.Fatalf("existing file changed: %q %v", got, err)
+			}
+			cmd := filesDownloadCmd(a)
+			if err := cmd.Flags().Set("output", name); err != nil {
+				t.Fatal(err)
+			}
+			if err := runCommand(cmd, []string{"1", "2"}); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := os.ReadFile(name); err != nil || string(got) != "replacement" {
+				t.Fatalf("explicit output: %q %v", got, err)
+			}
+		})
 	}
 }
