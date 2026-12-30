@@ -183,3 +183,25 @@ func TestFormalCredentialsFailedSaveStages(t *testing.T) {
 		})
 	}
 }
+
+func TestFormalCredentialsHostIsolation(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	original := []byte(`{"host":"https://example.test","token":"old"}`)
+	if err := os.WriteFile(path, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Resolve(dir, func(string) string { return "" }, Overrides{Host: "https://other.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Token() != "" {
+		t.Fatal("unexpected cross-host token")
+	}
+	if err := s.StoreToken("new"); err == nil {
+		t.Fatal("accepted mismatched host")
+	}
+	if data, err := os.ReadFile(path); err != nil || !bytes.Equal(data, original) {
+		t.Fatalf("saved credentials changed: %v", err)
+	}
+}
