@@ -10,7 +10,7 @@ func TestRedactError(t *testing.T) {
 			t.Errorf("%q became %q", message, got)
 		}
 	}
-	for _, message := range []string{"Authorization: Bearer fixture", "Invalid token: fixture", "password: must be at least 8 characters; token=fixture", "Bearer fixture", "api_key=fixture", "token=expired", "Missing bearer token: fixture", "Bearer fixture and bearer token", "password: is required; token=fixture"} {
+	for _, message := range []string{"Authorization: Bearer fixture", "Invalid token: fixture", "password: must be at least 8 characters; token=fixture", "Bearer fixture", "api_key=fixture", "Invalid bearer token abc123", "Bearer token provided: fixture", "token=expired", "Missing bearer token: fixture", "Bearer fixture and bearer token", "password: is required; token=fixture"} {
 		if got := RedactError(message, ""); got != Mask {
 			t.Errorf("%q became %q", message, got)
 		}

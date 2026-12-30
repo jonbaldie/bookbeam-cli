@@ -11,7 +11,8 @@ const name = `(?i)(token|api[-_ .]*key|secret|password|authorization)`
 
 var field = regexp.MustCompile(name + `$`)
 var assignment = regexp.MustCompile(name + `["']?\s*[:=]`)
-var bearer = regexp.MustCompile(`(?i)\bbearer\s+([^\s]+)`)
+var bearer = regexp.MustCompile(`(?i)\bbearer\s+\S`)
+var bearerNoun = regexp.MustCompile(`(?i)^bearer\s+token( provided)?[.!?]?$`)
 var validation = regexp.MustCompile(`(?i)^\s*((is |was |has )?(missing|required|invalid|expired|revoked)|must (be|contain|have) (at least |at most |exactly )?[0-9]+ (characters?|digits?|letters?)( long)?)[.!]?$`)
 
 func Sensitive(key string) bool {
@@ -32,10 +33,8 @@ func RedactError(message, token string) string {
 			return Mask
 		}
 	}
-	for _, match := range bearer.FindAllStringSubmatch(message, -1) {
-		if !strings.EqualFold(strings.TrimRight(match[1], ".,!?:"), "token") {
-			return Mask
-		}
+	if match := bearer.FindStringIndex(message); match != nil && !bearerNoun.MatchString(message[match[0]:]) {
+		return Mask
 	}
 	return message
 }
