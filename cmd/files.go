@@ -225,7 +225,7 @@ func filesDownloadCmd(a *app) *cobra.Command {
 
 			a.printer.Info(fmt.Sprintf("Downloading file to %s...", destPath))
 
-			n, err := saveDownload(destPath, resp.Body)
+			n, err := saveDownload(destPath, resp.Body, outputFlag != "")
 			if err != nil {
 				return err
 			}
@@ -234,14 +234,14 @@ func filesDownloadCmd(a *app) *cobra.Command {
 			return a.printer.Success(result, fmt.Sprintf("✓ Download complete (%d bytes written to %s).", n, destPath))
 		},
 	}
-	cmd.Flags().StringP("output", "o", "", "Destination file path")
+	cmd.Flags().StringP("output", "o", "", "Destination file path (replaces an existing file)")
 	return cmd
 }
 
 // saveDownload stages beside the destination so a failed or interrupted copy
 // never changes the final path. A process killed before cleanup may leave a
 // hidden temporary file, but never a partial book under the destination name.
-func saveDownload(destPath string, body io.Reader) (int64, error) {
+func saveDownload(destPath string, body io.Reader, replace bool) (int64, error) {
 	file, err := os.CreateTemp(filepath.Dir(destPath), ".bookbeam-download-*")
 	if err != nil {
 		return 0, fmt.Errorf("failed to create destination file: %w", err)
@@ -256,7 +256,14 @@ func saveDownload(destPath string, body io.Reader) (int64, error) {
 	if err := file.Close(); err != nil {
 		return 0, fmt.Errorf("failed to close downloaded file: %w", err)
 	}
-	if err := os.Rename(file.Name(), destPath); err != nil {
+	publish := os.Link
+	if replace {
+		publish = os.Rename
+	}
+	if err := publish(file.Name(), destPath); err != nil {
+		if !replace && os.IsExist(err) {
+			return 0, fmt.Errorf("destination exists, use --output to replace it: %w", err)
+		}
 		return 0, fmt.Errorf("failed to save downloaded file: %w", err)
 	}
 	return n, nil

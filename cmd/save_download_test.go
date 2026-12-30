@@ -25,7 +25,7 @@ func TestSaveDownloadPublishesCompleteFile(t *testing.T) {
 				}
 			}
 			const content = "complete new book"
-			n, err := saveDownload(dest, strings.NewReader(content))
+			n, err := saveDownload(dest, strings.NewReader(content), true)
 			if err != nil || n != int64(len(content)) {
 				t.Fatalf("saveDownload = (%d, %v)", n, err)
 			}
@@ -52,7 +52,7 @@ func TestSaveDownloadRenameFailureCleansTemporaryFile(t *testing.T) {
 	if err := os.WriteFile(marker, []byte("original"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	n, err := saveDownload(dest, strings.NewReader("new book"))
+	n, err := saveDownload(dest, strings.NewReader("new book"), true)
 	if err == nil || !strings.HasPrefix(err.Error(), "failed to save downloaded file: ") || n != 0 {
 		t.Fatalf("expected rename failure, got (%d, %v)", n, err)
 	}
