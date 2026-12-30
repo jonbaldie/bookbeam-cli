@@ -3,10 +3,12 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"net/netip"
+
 	"net/url"
 	"slices"
 	"strings"
+
+	"github.com/jonbaldie/bookbeam-cli/pkg/config"
 )
 
 func parseBrowserURL(raw string) (*url.URL, error) {
@@ -21,18 +23,10 @@ func parseBrowserURL(raw string) (*url.URL, error) {
 	if u.User != nil {
 		return nil, errors.New("userinfo is not allowed")
 	}
-	if u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(host)) {
+	if u.Scheme != "https" && !(u.Scheme == "http" && config.IsLoopbackHost(host)) {
 		return nil, fmt.Errorf("scheme %q is not allowed for host %q", u.Scheme, host)
 	}
 	return u, nil
-}
-
-func isLoopbackHost(host string) bool {
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	ip, err := netip.ParseAddr(host)
-	return err == nil && ip.IsLoopback()
 }
 
 func effectivePort(u *url.URL) string {
@@ -68,7 +62,7 @@ func validateCheckoutURL(rawURL, apiHost string) error {
 		return fmt.Errorf("invalid checkout URL: %w", err)
 	}
 	host := strings.ToLower(u.Hostname())
-	if !isLemonSqueezyHost(host) && !(isLoopbackHost(host) && matchesOrigin(u, apiHost)) {
+	if !isLemonSqueezyHost(host) && !(config.IsLoopbackHost(host) && matchesOrigin(u, apiHost)) {
 		return fmt.Errorf("invalid checkout URL: host %q is not allowed", u.Hostname())
 	}
 	return nil

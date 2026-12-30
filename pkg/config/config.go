@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -105,6 +106,14 @@ func (s *Settings) rawHost() (string, string) {
 	}
 }
 
+func IsLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.IsLoopback()
+}
+
 // canonicalHost checks that raw is an http or https base URL and returns it
 // with a lower-case scheme and no trailing slashes.
 func canonicalHost(raw string) (string, error) {
@@ -119,6 +128,8 @@ func canonicalHost(raw string) (string, error) {
 	switch {
 	case u.Hostname() == "":
 		return "", errors.New("missing host name")
+	case u.Scheme == "http" && !IsLoopbackHost(u.Hostname()):
+		return "", errors.New("HTTPS is required outside loopback")
 	case u.User != nil:
 		return "", errors.New("unexpected credentials")
 	case u.ForceQuery || u.RawQuery != "" || u.Fragment != "":

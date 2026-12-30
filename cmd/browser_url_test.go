@@ -94,6 +94,12 @@ func TestSecurityDeviceLoginRejectsUnsafeVerificationURL(t *testing.T) {
 				s.codeBody = fmt.Sprintf(`{"device_code":"dev-1","user_code":"ABCD-EFGH","verification_uri_complete":%q,"expires_in":600,"interval":1}`, tc.uri(h.baseURL))
 				s.handler(t)(w, r)
 			}, false)
+			if strings.HasPrefix(tc.overrideHost, "http://") {
+				if err := validateDeviceVerificationURL(tc.uri(h.baseURL), tc.overrideHost); err == nil {
+					t.Fatal("accepted insecure verification URL")
+				}
+				return
+			}
 			if tc.overrideHost != "" {
 				h.a.settings = testSettingsIn(t, h.configDir, tc.overrideHost, "prior-token")
 			}
