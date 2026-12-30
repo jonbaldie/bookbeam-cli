@@ -135,6 +135,8 @@ bookbeam links delete <project-id> <link-id> [--force]
 The CLI accepts up to 16 MiB per buffered API response, 64 MiB per book
 download and 1 GiB per streamed CSV export. Book downloads time out after
 30 minutes. Use `--output` to replace an existing book file explicitly.
+On volumes without hard links, the CLI copies a completed download into a
+new file. A forced termination during that local copy can leave a partial file.
 
 ### Subscriber Records & CSV Export
 

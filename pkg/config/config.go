@@ -157,7 +157,7 @@ func (s *Settings) Host() string {
 func (s *Settings) CheckLoginHost() error {
 	storedHost, err := canonicalHost(s.stored.Host)
 	if err != nil || storedHost != s.host {
-		return errors.New("API host differs from saved host; set the host in config.json before logging in")
+		return fmt.Errorf("API host differs from saved host; set the host in %s before logging in", s.path)
 	}
 	return nil
 }
