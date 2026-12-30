@@ -2,9 +2,12 @@ package main
 
 import (
 	"github.com/jonbaldie/bookbeam-cli/cmd"
+	"github.com/jonbaldie/bookbeam-cli/pkg/output"
 	"github.com/spf13/cobra"
 )
 
 func main() {
-	cobra.CheckErr(cmd.Execute())
+	if err := cmd.Execute(); err != nil {
+		cobra.CheckErr(output.TerminalText(err.Error()))
+	}
 }

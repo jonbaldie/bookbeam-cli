@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"text/tabwriter"
+	"unicode"
 )
 
 type Printer struct {
@@ -46,7 +47,7 @@ func (p *Printer) Display(v View) error {
 	if len(v.Rows) == 0 {
 		p.Info(v.EmptyNotice)
 		if v.KeepFooter && v.Footer != "" {
-			p.Info(v.Footer)
+			p.footer(v.Footer)
 		}
 		return nil
 	}
@@ -63,7 +64,7 @@ func (p *Printer) Display(v View) error {
 		return err
 	}
 	if v.Footer != "" {
-		p.Info(v.Footer)
+		p.footer(v.Footer)
 	}
 	return nil
 }
@@ -92,7 +93,7 @@ func (p *Printer) Proceed(force bool, question string) bool {
 	if force || p.JSON {
 		return true
 	}
-	fmt.Fprintf(p.Out, "%s (y/N): ", question)
+	fmt.Fprintf(p.Out, "%s (y/N): ", TerminalText(question))
 	scanner := bufio.NewScanner(p.In)
 	scanner.Scan()
 	answer := strings.ToLower(strings.TrimSpace(scanner.Text()))
@@ -106,7 +107,7 @@ func (p *Printer) Proceed(force bool, question string) bool {
 // Info prints msg for people; --quiet and --json suppress it.
 func (p *Printer) Info(msg string) {
 	if !p.Quiet && !p.JSON {
-		fmt.Fprintln(p.Out, msg)
+		fmt.Fprintln(p.Out, TerminalText(msg))
 	}
 }
 
@@ -127,5 +128,27 @@ func (p *Printer) encode(v any) error {
 }
 
 func writeRow(w io.Writer, cells []string) {
-	fmt.Fprintln(w, strings.Join(cells, "\t"))
+	for i, cell := range cells {
+		if i > 0 {
+			fmt.Fprint(w, "\t")
+		}
+		fmt.Fprint(w, TerminalText(cell))
+	}
+	fmt.Fprintln(w)
+}
+
+func (p *Printer) footer(text string) {
+	if strings.HasPrefix(text, "\n") {
+		p.Info("")
+	}
+	p.Info(text)
+}
+
+func TerminalText(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return -1
+		}
+		return r
+	}, text)
 }
